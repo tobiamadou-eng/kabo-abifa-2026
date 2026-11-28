@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0F172A" />
+  <title>KABO — Régie Pitch Live 4+1 (1 Seul Écran)</title>
+  <link rel="manifest" href="/shared/manifest.json" />
+  <link rel="icon" href="/shared/icon.svg" type="image/svg+xml" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/shared/styles.css" />
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans overflow-x-hidden">
+  <!-- TOP BAR RÉGIE PITCH -->
+  <header class="bg-slate-900 border-b border-slate-800 px-3 sm:px-5 py-2.5 shrink-0">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <a href="/" class="shrink-0" title="Portail KABO">
+          <img src="/shared/icon.svg" alt="KABO" class="w-8 h-8 rounded-lg" />
+        </a>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-black tracking-tight text-white">KABO — Démo Live 4+1 sur 1 Écran</h1>
+            <span id="ws-status-badge" class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">Live</span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Cliquez de gauche à droite : les 4 interfaces et les comptes Option A réagissent en direct</p>
+        </div>
+      </div>
+
+      <!-- STEPPER PITCH 5 MINUTES -->
+      <div id="pitch-stepper" class="hidden xl:flex items-center gap-1.5 text-[11px] font-bold">
+        <span data-step="1" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">1. Client 3/4→4/4</span>
+        <span class="text-slate-600">→</span>
+        <span data-step="2" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">2. Grossiste Prêt</span>
+        <span class="text-slate-600">→</span>
+        <span data-step="3" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">3. Tricycle 5/5</span>
+        <span class="text-slate-600">→</span>
+        <span data-step="4" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">4. Relais Scan +100F</span>
+        <span class="text-slate-600">→</span>
+        <span data-step="5" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">5. Clôture M+1</span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <a href="/admin" target="_blank" class="text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-xl border border-slate-700 transition">
+          📊 Cockpit /admin
+        </a>
+        <button id="btn-demo-reset" type="button" class="text-xs font-extrabold bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-xl transition shadow">
+          🔄 Reset Démo
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- GRILLE 4 SMARTPHONES CÔTE À CÔTE -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 py-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 items-stretch">
+    <!-- SMARTPHONE 1 : CLIENT -->
+    <section id="panel-client" class="bg-slate-900 rounded-2xl border-2 border-slate-800 flex flex-col overflow-hidden shadow-xl transition-all duration-300">
+      <div class="px-3 py-2 bg-slate-800/90 border-b border-slate-700 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-orange-500 shrink-0"></span>
+          <span class="text-xs font-black text-white truncate">1. CLIENT (Acheteur)</span>
+        </div>
+        <a href="/client" target="_blank" class="text-[10px] font-mono text-slate-400 hover:text-white">/client ↗</a>
+      </div>
+      <iframe id="frame-client" src="/client" title="KABO Client" class="w-full flex-1 min-h-[480px] xl:min-h-[520px] bg-white border-0"></iframe>
+    </section>
+
+    <!-- SMARTPHONE 2 : GROSSISTE -->
+    <section id="panel-grossiste" class="bg-slate-900 rounded-2xl border-2 border-slate-800 flex flex-col overflow-hidden shadow-xl transition-all duration-300">
+      <div class="px-3 py-2 bg-slate-800/90 border-b border-slate-700 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-blue-500 shrink-0"></span>
+          <span class="text-xs font-black text-white truncate">2. GROSSISTE (Dépôt Kpota)</span>
+        </div>
+        <a href="/grossiste" target="_blank" class="text-[10px] font-mono text-slate-400 hover:text-white">/grossiste ↗</a>
+      </div>
+      <iframe id="frame-grossiste" src="/grossiste" title="KABO Grossiste" class="w-full flex-1 min-h-[480px] xl:min-h-[520px] bg-white border-0"></iframe>
+    </section>
+
+    <!-- SMARTPHONE 3 : CHAUFFEUR TRICYCLE -->
+    <section id="panel-chauffeur" class="bg-slate-900 rounded-2xl border-2 border-slate-800 flex flex-col overflow-hidden shadow-xl transition-all duration-300">
+      <div class="px-3 py-2 bg-slate-800/90 border-b border-slate-700 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
+          <span class="text-xs font-black text-white truncate">3. CHAUFFEUR (Min. 5 cartons)</span>
+        </div>
+        <a href="/chauffeur" target="_blank" class="text-[10px] font-mono text-slate-400 hover:text-white">/chauffeur ↗</a>
+      </div>
+      <iframe id="frame-chauffeur" src="/chauffeur" title="KABO Chauffeur" class="w-full flex-1 min-h-[480px] xl:min-h-[520px] bg-white border-0"></iframe>
+    </section>
+
+    <!-- SMARTPHONE 4 : POINT RELAIS -->
+    <section id="panel-relais" class="bg-slate-900 rounded-2xl border-2 border-slate-800 flex flex-col overflow-hidden shadow-xl transition-all duration-300">
+      <div class="px-3 py-2 bg-slate-800/90 border-b border-slate-700 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-green-500 shrink-0"></span>
+          <span class="text-xs font-black text-white truncate">4. RELAIS (Maman Grâce)</span>
+        </div>
+        <a href="/relais" target="_blank" class="text-[10px] font-mono text-slate-400 hover:text-white">/relais ↗</a>
+      </div>
+      <iframe id="frame-relais" src="/relais" title="KABO Relais" class="w-full flex-1 min-h-[480px] xl:min-h-[520px] bg-white border-0"></iframe>
+    </section>
+  </main>
+
+  <!-- BANDEAU BAS : AUDIT OPTION A LIVE + PONT SCAN QR COMPTOIR + M+1 -->
+  <footer class="bg-slate-900 border-t border-slate-800 px-3 sm:px-5 py-2.5 shrink-0">
+    <div class="max-w-[1600px] mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <!-- KPIs Financiers Live Option A -->
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs flex-1">
+        <div class="bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-1.5">
+          <p class="text-[10px] uppercase text-slate-400 font-bold">Encaissé Live</p>
+          <p id="demo-encaisse" class="font-black text-white tabular-nums">0 FCFA</p>
+        </div>
+        <div class="bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-1.5">
+          <p class="text-[10px] uppercase text-slate-400 font-bold">Grossiste (6 800/c)</p>
+          <p id="demo-grossiste" class="font-black text-blue-300 tabular-nums">0 FCFA</p>
+        </div>
+        <div class="bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-1.5">
+          <p class="text-[10px] uppercase text-slate-400 font-bold">Wallet Relais</p>
+          <p id="demo-wallet-relais" class="font-black text-green-400 tabular-nums">1 200 FCFA</p>
+        </div>
+        <div class="bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-1.5">
+          <p class="text-[10px] uppercase text-slate-400 font-bold">Net Pur KABO (250/c)</p>
+          <p id="demo-net-kabo" class="font-black text-emerald-400 tabular-nums">0 FCFA</p>
+        </div>
+        <div class="bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-1.5 col-span-2 sm:col-span-1">
+          <p class="text-[10px] uppercase text-slate-400 font-bold">M+1 (25 Relais)</p>
+          <p class="font-black text-orange-400 tabular-nums">250 000 F net <span class="text-[10px] text-slate-400">(+30k av.)</span></p>
+        </div>
+      </div>
+
+      <!-- Pont Scan QR 1-Clic pour Démo sur 1 seul PC -->
+      <div id="qr-bridge-box" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2.5 lg:min-w-[410px]">
+        <div class="min-w-0">
+          <p class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Pont Scan Comptoir (sans caméra PC)</p>
+          <p id="qr-bridge-info" class="text-xs font-bold text-slate-200 truncate">En attente livraison tournée au Relais...</p>
+        </div>
+        <button id="btn-sim-scan-qr" type="button" disabled
+          class="shrink-0 text-xs font-black px-3 py-2 rounded-lg bg-slate-700 text-slate-400 cursor-not-allowed transition">
+          📷 Simuler Scan QR
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/shared/kabo.js"></script>
+  <script>
+    (function () {
+      let nextReadyPart = null;
+
+      function highlightStep(stepNum) {
+        const panelMap = {
+          1: 'panel-client',
+          2: 'panel-grossiste',
+          3: 'panel-chauffeur',
+          4: 'panel-relais'
+        };
+
+        ['panel-client', 'panel-grossiste', 'panel-chauffeur', 'panel-relais'].forEach((pid) => {
+          const el = document.getElementById(pid);
+          if (!el) return;
+          el.classList.remove('border-orange-500', 'border-blue-500', 'border-amber-500', 'border-green-500', 'ring-2', 'ring-orange-500/40', 'ring-blue-500/40', 'ring-amber-500/40', 'ring-green-500/40');
+          el.classList.add('border-slate-800');
+        });
+
+        const ringByStep = {
+          1: ['border-orange-500', 'ring-2', 'ring-orange-500/40'],
+          2: ['border-blue-500', 'ring-2', 'ring-blue-500/40'],
+          3: ['border-amber-500', 'ring-2', 'ring-amber-500/40'],
+          4: ['border-green-500', 'ring-2', 'ring-green-500/40']
+        };
+
+        const activePanel = document.getElementById(panelMap[stepNum]);
+        if (activePanel && ringByStep[stepNum]) {
+          activePanel.classList.remove('border-slate-800');
+          activePanel.classList.add(...ringByStep[stepNum]);
+        }
+
+        document.querySelectorAll('#pitch-stepper [data-step]').forEach((badge) => {
+          const n = Number(badge.getAttribute('data-step'));
+          if (n === stepNum) {
+            badge.className = 'px-2.5 py-1 rounded-lg bg-orange-600 text-white border border-orange-400 shadow';
+          } else if (n < stepNum) {
+            badge.className = 'px-2.5 py-1 rounded-lg bg-green-900/60 text-green-300 border border-green-700';
+          } else {
+            badge.className = 'px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700';
+          }
+        });
+      }
+
+      async function refreshDemoBar() {
+        try {
+          const [metriques, overview, relaisDash] = await Promise.all([
+            KABO.apiFetch('/api/admin/metriques-m1'),
+            KABO.apiFetch('/api/admin/overview'),
+            KABO.apiFetch('/api/relais/rel-001/dashboard')
+          ]);
+
+          const live = metriques.reel_temps_live || {};
+          document.getElementById('demo-encaisse').textContent = KABO.formatFCFA(live.encaissements_clients_fcfa || 0);
+          document.getElementById('demo-grossiste').textContent = KABO.formatFCFA(live.paiements_grossistes_fcfa || 0);
+          document.getElementById('demo-net-kabo').textContent = KABO.formatFCFA(live.benefice_net_pur_kabo_fcfa || 0);
+          document.getElementById('demo-wallet-relais').textContent = KABO.formatFCFA(relaisDash.solde_wallet_commissions || 0);
+
+          // Déterminer l'étape courante du pitch pour guider le présentateur
+          const pools = overview.pools || [];
+          const tournees = overview.tournees || [];
+          const livePool = pools.find((p) => p.pool_id === 'pool-live-01');
+          const mainTour = tournees.find((t) => t.id === 'tour-agori-01');
+          const kpis = overview.kpis || {};
+
+          let step = 1;
+          if (Number(kpis.retraits_valides || 0) > 0) {
+            step = 5;
+          } else if (mainTour && mainTour.statut === 'LIVREE_AU_RELAIS') {
+            step = 4;
+          } else if (mainTour && (mainTour.statut === 'PRETE_DEPART' || mainTour.statut === 'EN_ROUTE')) {
+            step = 3;
+          } else if (livePool && livePool.statut === 'COMPLET_A_PREPARER') {
+            step = 2;
+          }
+          highlightStep(step);
+
+          // Chercher une part DISPONIBLE_RETRAIT pour le Pont Scan QR 1-clic
+          nextReadyPart = null;
+          const comptoir = relaisDash.cartons_au_comptoir || [];
+          // Prioriser le carton vedette pool-live-01 (LOT D) s'il est disponible
+          const sortedCartons = [...comptoir].sort((a, b) => (a.pool_id === 'pool-live-01' ? -1 : b.pool_id === 'pool-live-01' ? 1 : 0));
+          for (const carton of sortedCartons) {
+            const avail = [...(carton.parts || [])].reverse().find((pt) => pt.statut === 'DISPONIBLE_RETRAIT');
+            if (avail) {
+              nextReadyPart = await KABO.apiFetch(`/api/parts/${encodeURIComponent(avail.part_id)}`);
+              break;
+            }
+          }
+
+          const infoEl = document.getElementById('qr-bridge-info');
+          const scanBtn = document.getElementById('btn-sim-scan-qr');
+          if (nextReadyPart) {
+            infoEl.innerHTML = `🎫 <span class="text-green-300">${KABO.escapeHtml(nextReadyPart.code_lot)}</span> (${KABO.escapeHtml(nextReadyPart.produit_nom)}) • Code : <span class="font-mono text-orange-300">${KABO.escapeHtml(nextReadyPart.code_secret_secours)}</span>`;
+            scanBtn.disabled = false;
+            scanBtn.className = 'shrink-0 text-xs font-black px-3.5 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white shadow cursor-pointer transition';
+            scanBtn.textContent = '📷 Simuler Scan QR (+100 F)';
+          } else if (Number(kpis.retraits_valides || 0) > 0) {
+            infoEl.textContent = '✅ Retrait validé au comptoir (+100 FCFA crédités) ! Prêt pour conclusion M+1.';
+            scanBtn.disabled = true;
+            scanBtn.className = 'shrink-0 text-xs font-black px-3 py-2 rounded-lg bg-slate-700 text-slate-400 cursor-not-allowed';
+            scanBtn.textContent = '✓ Scanné';
+          } else {
+            infoEl.textContent = 'En attente de réception de la tournée chez Maman Grâce...';
+            scanBtn.disabled = true;
+            scanBtn.className = 'shrink-0 text-xs font-black px-3 py-2 rounded-lg bg-slate-700 text-slate-400 cursor-not-allowed';
+            scanBtn.textContent = '📷 Simuler Scan QR';
+          }
+        } catch (err) {
+          KABO.showToast(err.message, 'error');
+        }
+      }
+
+      document.getElementById('btn-sim-scan-qr').addEventListener('click', async () => {
+        if (!nextReadyPart) return;
+        try {
+          const res = await KABO.apiFetch('/api/relais/scan-retrait', {
+            method: 'POST',
+            body: {
+              relais_id: nextReadyPart.relais_id || 'rel-001',
+              qr_token_hash: nextReadyPart.qr_token_hash,
+              code_secret_secours: null
+            }
+          });
+          KABO.playBeep('success');
+          KABO.showToast(`${res.lot_a_remettre} remis à ${res.client_nom} (+100 FCFA wallet Relais) !`, 'success');
+          await refreshDemoBar();
+        } catch (err) {
+          KABO.playBeep('error');
+          KABO.showToast(err.message, 'error');
+        }
+      });
+
+      document.getElementById('btn-demo-reset').addEventListener('click', async () => {
+        try {
+          await KABO.apiFetch('/api/admin/reset-demo', { method: 'POST' });
+          KABO.playBeep('success');
+          KABO.showToast('Démo réinitialisée à 3/4 chez Maman Grâce !', 'success');
+          ['frame-client', 'frame-grossiste', 'frame-chauffeur', 'frame-relais'].forEach((fid) => {
+            const f = document.getElementById(fid);
+            if (f) f.src = f.src;
+          });
+          await refreshDemoBar();
+        } catch (err) {
+          KABO.showToast(err.message, 'error');
+        }
+      });
+
+      KABO.connectWS('admin', async (msg) => {
+        if (msg.event === 'DEMO_RESET') {
+          ['frame-client', 'frame-grossiste', 'frame-chauffeur', 'frame-relais'].forEach((fid) => {
+            const f = document.getElementById(fid);
+            if (f) f.src = f.src;
+          });
+        }
+        await refreshDemoBar();
+      });
+
+      refreshDemoBar();
+    })();
+  </script>
+</body>
+</html>

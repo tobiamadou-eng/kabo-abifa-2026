@@ -85,17 +85,22 @@ if SHARED_DIR.exists():
 # HEALTH & PAGES PWA (4+1)
 # =========================================================================
 
-@app.get("/health")
+@app.api_route("/health", methods=["GET", "HEAD"])
 def health() -> Dict[str, str]:
     return {"status": "ok", "service": "kabo"}
 
 
-@app.get("/")
+@app.api_route("/", methods=["GET", "HEAD"])
 def page_index() -> FileResponse:
     target = FRONTEND_DIR / "index.html"
     if not target.exists():
         target = FRONTEND_DIR / "client.html"
     return FileResponse(str(target))
+
+
+@app.get("/demo")
+def page_demo() -> FileResponse:
+    return FileResponse(str(FRONTEND_DIR / "demo.html"))
 
 
 @app.get("/client")

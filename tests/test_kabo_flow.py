@@ -18,7 +18,7 @@ def client(tmp_path: Path):
 
 
 def test_pwa_pages_and_static_assets(client: TestClient):
-    for route in ("/", "/client", "/grossiste", "/chauffeur", "/relais", "/admin"):
+    for route in ("/", "/demo", "/client", "/grossiste", "/chauffeur", "/relais", "/admin"):
         resp = client.get(route)
         assert resp.status_code == 200, f"Route {route} devrait répondre 200"
 
