@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0F172A" />
+  <title>KABO Admin — Cockpit Superviseur & Métriques M+1</title>
+  <link rel="manifest" href="/shared/manifest.json" />
+  <link rel="icon" href="/shared/icon.svg" type="image/svg+xml" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/shared/styles.css" />
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen pb-16 font-sans">
+  <!-- Header Cockpit -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <a href="/" class="shrink-0" title="Portail KABO">
+          <img src="/shared/icon.svg" alt="KABO" class="w-10 h-10 rounded-xl" />
+        </a>
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base sm:text-lg font-black tracking-tight">KABO Cockpit Superviseur</h1>
+            <span id="ws-status-badge" class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300">Live</span>
+          </div>
+          <p class="text-xs text-slate-400 truncate">Supervision 4+1 • Audit Option A au franc près • Abomey-Calavi</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="/client" target="_blank" class="text-xs font-bold bg-slate-800 hover:bg-slate-700 px-2.5 sm:px-3 py-2 rounded-xl border border-slate-700">/client</a>
+        <a href="/grossiste" target="_blank" class="text-xs font-bold bg-slate-800 hover:bg-slate-700 px-2.5 sm:px-3 py-2 rounded-xl border border-slate-700">/grossiste</a>
+        <a href="/chauffeur" target="_blank" class="text-xs font-bold bg-slate-800 hover:bg-slate-700 px-2.5 sm:px-3 py-2 rounded-xl border border-slate-700">/chauffeur</a>
+        <a href="/relais" target="_blank" class="text-xs font-bold bg-slate-800 hover:bg-slate-700 px-2.5 sm:px-3 py-2 rounded-xl border border-slate-700">/relais</a>
+        <button id="btn-sim-h4" type="button" class="text-xs font-extrabold bg-amber-600 hover:bg-amber-700 text-white px-3 py-2 rounded-xl transition">
+          ⏱️ Alerte H-4
+        </button>
+        <button id="btn-reset-demo" type="button" class="text-xs font-extrabold bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-xl transition">
+          🔄 Reset Démo
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-5 space-y-6">
+    <!-- KPIs OPÉRATIONNELS -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+        <p class="text-[11px] font-bold uppercase text-slate-500">Pools Ouverts</p>
+        <p id="kpi-pools-ouverts" class="text-2xl font-black text-orange-600 tabular-nums mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+        <p class="text-[11px] font-bold uppercase text-slate-500">Cartons Prêts</p>
+        <p id="kpi-cartons-prets" class="text-2xl font-black text-indigo-600 tabular-nums mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+        <p class="text-[11px] font-bold uppercase text-slate-500">Tournées Actives</p>
+        <p id="kpi-tournees-actives" class="text-2xl font-black text-amber-600 tabular-nums mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+        <p class="text-[11px] font-bold uppercase text-slate-500">Retraits Validés</p>
+        <p id="kpi-retraits-valides" class="text-2xl font-black text-green-600 tabular-nums mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs col-span-2 sm:col-span-1">
+        <p class="text-[11px] font-bold uppercase text-slate-500">Litiges Actifs</p>
+        <p id="kpi-litiges-actifs" class="text-2xl font-black text-red-600 tabular-nums mt-1">0</p>
+      </div>
+    </section>
+
+    <!-- MODÈLE ÉCONOMIQUE OPTION A & RÉPONSE M. BIAOU (M+1) -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <!-- Projection M+1 -->
+      <div class="bg-slate-900 text-white rounded-2xl p-5 shadow-md space-y-4">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span class="inline-block bg-green-500/20 text-green-300 border border-green-500/40 text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full">
+              Rentabilité M+1 (Réponse M. Biaou)
+            </span>
+            <h2 class="text-lg font-black mt-1">25 Relais × 10 cartons/sem = 1 000 cartons/mois</h2>
+          </div>
+          <div class="text-right shrink-0">
+            <p class="text-[10px] uppercase text-slate-400 font-bold">Volume Mensuel</p>
+            <p id="m1-volume" class="text-xl font-black text-white tabular-nums">8 000 000 FCFA</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-green-950/60 border border-green-700/60 rounded-xl p-3.5">
+            <p class="text-[11px] font-bold text-green-300 uppercase">Bénéfice Net Pur KABO</p>
+            <p id="m1-net-pur" class="text-2xl font-black text-green-400 tabular-nums mt-0.5">250 000 FCFA</p>
+            <p class="text-[11px] text-slate-300 mt-0.5">250 F / carton (280 F avant réserve)</p>
+          </div>
+          <div class="bg-orange-950/60 border border-orange-700/60 rounded-xl p-3.5">
+            <p class="text-[11px] font-bold text-orange-300 uppercase">Économie Familles</p>
+            <p id="m1-eco-familles" class="text-2xl font-black text-orange-400 tabular-nums mt-0.5">1 000 000 FCFA</p>
+            <p class="text-[11px] text-slate-300 mt-0.5">Pouvoir d'achat restitué / mois</p>
+          </div>
+        </div>
+
+        <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-3.5 text-xs space-y-1.5">
+          <div class="flex justify-between"><span class="text-slate-300">Paiements Grossistes (6 800 F/carton)</span><strong id="m1-grossistes" class="tabular-nums">6 800 000 FCFA</strong></div>
+          <div class="flex justify-between"><span class="text-slate-300">Courses Transporteurs (400 F/carton)</span><strong id="m1-tricycles" class="tabular-nums">400 000 FCFA</strong></div>
+          <div class="flex justify-between"><span class="text-slate-300">Commissions Points Relais (400 F/carton)</span><strong id="m1-relais" class="tabular-nums">400 000 FCFA</strong></div>
+          <div class="flex justify-between"><span class="text-slate-300">Frais Mobile Money 1,5 % (120 F/carton)</span><strong id="m1-momo" class="tabular-nums">120 000 FCFA</strong></div>
+          <div class="flex justify-between"><span class="text-slate-300">Fonds Réserve Avaries (30 F/carton)</span><strong id="m1-avaries" class="tabular-nums">30 000 FCFA</strong></div>
+          <div class="flex justify-between pt-1.5 border-t border-slate-700 text-green-300">
+            <span>Marge résiduelle avant réserve (280 F/carton)</span>
+            <strong id="m1-marge-avant" class="tabular-nums">280 000 FCFA</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Réel Temps Live Session -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div>
+          <span class="inline-block bg-blue-100 text-blue-800 text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full">
+            Comptabilité Live Session (Audit SQLite)
+          </span>
+          <h2 class="text-lg font-black text-slate-900 mt-1">Flux Financiers Réels Enregistrés</h2>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+            <p class="text-[11px] font-bold uppercase text-slate-500">Encaissements Clients</p>
+            <p id="live-encaissements" class="text-xl font-black text-slate-900 tabular-nums mt-0.5">0 FCFA</p>
+          </div>
+          <div class="bg-green-50 border border-green-200 rounded-xl p-3.5">
+            <p class="text-[11px] font-bold uppercase text-green-700">Bénéfice Net Pur KABO</p>
+            <p id="live-net-kabo" class="text-xl font-black text-green-700 tabular-nums mt-0.5">0 FCFA</p>
+          </div>
+        </div>
+
+        <div class="space-y-2 text-xs border border-slate-200 rounded-xl p-3.5 bg-slate-50">
+          <div class="flex justify-between"><span class="text-slate-600">Paiements Grossistes</span><strong id="live-grossistes" class="tabular-nums">0 FCFA</strong></div>
+          <div class="flex justify-between"><span class="text-slate-600">Rémunérations Tricycles</span><strong id="live-tricycles" class="tabular-nums">0 FCFA</strong></div>
+          <div class="flex justify-between"><span class="text-slate-600">Commissions Relais Débloquées</span><strong id="live-relais" class="tabular-nums">0 FCFA</strong></div>
+          <div class="flex justify-between"><span class="text-slate-600">Frais MoMo Opérateurs</span><strong id="live-momo" class="tabular-nums">0 FCFA</strong></div>
+          <div class="flex justify-between"><span class="text-slate-600">Fonds Réserve Avaries Disponible</span><strong id="live-avaries" class="tabular-nums text-amber-700">0 FCFA</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LITIGES ACTIFS & FLUX TEMPS RÉEL -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <!-- Flux événements 4+1 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+        <h2 class="text-sm font-black uppercase tracking-wide text-slate-800">⚡ Flux d'activité temps réel (4+1)</h2>
+        <div id="flux-list" class="space-y-2 max-h-80 overflow-y-auto kabo-scroll pr-1"></div>
+      </div>
+
+      <!-- Litiges & Tournées -->
+      <div class="space-y-5">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+          <h2 class="text-sm font-black uppercase tracking-wide text-slate-800">🛡️ Litiges & Fonds Réserve Avaries</h2>
+          <div id="litiges-list" class="space-y-2.5"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+          <h2 class="text-sm font-black uppercase tracking-wide text-slate-800">🚚 État des Tournées & Pools</h2>
+          <div id="pools-tournees-list" class="space-y-2 max-h-60 overflow-y-auto kabo-scroll pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GRAND LIVRE AUDIT COMPTABLE -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-black uppercase tracking-wide text-slate-800">📒 Grand Livre Audit Comptable (transactions_audit)</h2>
+        <span id="audit-count" class="text-xs font-bold text-slate-500">0 écritures</span>
+      </div>
+      <div class="overflow-x-auto max-h-80 overflow-y-auto kabo-scroll">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead class="bg-slate-100 text-slate-600 uppercase text-[11px] sticky top-0">
+            <tr>
+              <th class="py-2.5 px-3 rounded-tl-lg">Heure</th>
+              <th class="py-2.5 px-3">Type Mouvement</th>
+              <th class="py-2.5 px-3">Entité</th>
+              <th class="py-2.5 px-3">Description</th>
+              <th class="py-2.5 px-3 text-right rounded-tr-lg">Montant</th>
+            </tr>
+          </thead>
+          <tbody id="audit-tbody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/shared/kabo.js"></script>
+  <script>
+    (function () {
+      async function refreshAll() {
+        try {
+          const [overview, metriques] = await Promise.all([
+            KABO.apiFetch('/api/admin/overview'),
+            KABO.apiFetch('/api/admin/metriques-m1')
+          ]);
+          renderOverview(overview);
+          renderMetriques(metriques);
+        } catch (err) {
+          KABO.showToast(err.message, 'error');
+        }
+      }
+
+      function renderOverview(data) {
+        const k = data.kpis || {};
+        document.getElementById('kpi-pools-ouverts').textContent = String(k.pools_ouverts ?? 0);
+        document.getElementById('kpi-cartons-prets').textContent = String(k.cartons_prets ?? 0);
+        document.getElementById('kpi-tournees-actives').textContent = String(k.tournees_actives ?? 0);
+        document.getElementById('kpi-retraits-valides').textContent = String(k.retraits_valides ?? 0);
+        document.getElementById('kpi-litiges-actifs').textContent = String(k.litiges_actifs ?? 0);
+
+        // Flux
+        const flux = data.evenements_flux || [];
+        const fluxEl = document.getElementById('flux-list');
+        if (flux.length === 0) {
+          fluxEl.innerHTML = `<p class="text-xs text-slate-500">Aucun événement enregistré pour l'instant.</p>`;
+        } else {
+          fluxEl.innerHTML = flux.map((ev) => `
+            <div class="bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 text-xs flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <span class="inline-block text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 mr-1">${KABO.escapeHtml(ev.acteur)}</span>
+                <span class="font-bold text-slate-900">${KABO.escapeHtml(ev.action)}</span>
+                <p class="text-slate-600 mt-0.5">${KABO.escapeHtml(ev.details)}</p>
+              </div>
+              <span class="shrink-0 font-mono text-[10px] text-slate-400">${KABO.formatTime(ev.created_at)}</span>
+            </div>
+          `).join('');
+        }
+
+        // Litiges
+        const litiges = data.litiges || [];
+        const litEl = document.getElementById('litiges-list');
+        if (litiges.length === 0) {
+          litEl.innerHTML = `<p class="text-xs text-slate-500">Aucun litige actif. Zéro contestation en attente.</p>`;
+        } else {
+          litEl.innerHTML = '';
+          litiges.forEach((l) => {
+            const box = document.createElement('div');
+            box.className = 'bg-red-50 border border-red-200 rounded-xl p-3 flex items-center justify-between gap-2 text-xs';
+            box.innerHTML = `
+              <div class="min-w-0">
+                <p class="font-black text-red-900">${KABO.escapeHtml(l.code_lot_physique || l.code_lot || 'LOT')} — ${KABO.escapeHtml(l.client_nom)}</p>
+                <p class="text-red-700">${KABO.escapeHtml(l.description || 'Avarie signalée au comptoir')}</p>
+              </div>
+              <button type="button" data-indemniser="${KABO.escapeHtml(l.id || l.part_id)}"
+                class="shrink-0 bg-red-600 hover:bg-red-700 text-white font-bold px-3 py-1.5 rounded-lg">
+                Indemniser (2 000 F)
+              </button>
+            `;
+            box.querySelector('[data-indemniser]').addEventListener('click', (e) => {
+              indemniserLitige(e.currentTarget.getAttribute('data-indemniser'));
+            });
+            litEl.appendChild(box);
+          });
+        }
+
+        // Tournées & Pools
+        const ptEl = document.getElementById('pools-tournees-list');
+        const tournees = (data.tournees || []).map((t) => `
+          <div class="bg-amber-50/70 border border-amber-200 rounded-xl px-3 py-2 text-xs flex items-center justify-between gap-2">
+            <div>
+              <span class="font-black text-slate-900">🚚 ${KABO.escapeHtml(t.id)}</span>
+              <span class="text-slate-600"> • ${t.nombre_cartons} cartons</span>
+            </div>
+            ${KABO.renderStatusBadge(t.statut)}
+          </div>
+        `).join('');
+        const pools = (data.pools || []).map((p) => `
+          <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <span class="font-bold text-slate-900">${KABO.escapeHtml(p.produit_nom || p.produit_id)}</span>
+              <span class="text-slate-500"> (${p.parts_reservees}/${p.parts_total}) • ${KABO.escapeHtml(p.id || p.pool_id)}</span>
+            </div>
+            <div class="shrink-0">${KABO.renderStatusBadge(p.statut)}</div>
+          </div>
+        `).join('');
+        ptEl.innerHTML = tournees + pools || `<p class="text-xs text-slate-500">Aucune donnée.</p>`;
+
+        // Audit table
+        const audit = data.transactions_audit || [];
+        document.getElementById('audit-count').textContent = `${audit.length} écritures`;
+        const tbody = document.getElementById('audit-tbody');
+        if (audit.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-400">Aucune écriture comptable sur cette session.</td></tr>`;
+        } else {
+          tbody.innerHTML = audit.map((tx) => `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2 px-3 font-mono text-slate-500 whitespace-nowrap">${KABO.formatTime(tx.created_at)}</td>
+              <td class="py-2 px-3 font-bold text-slate-800 whitespace-nowrap">${KABO.escapeHtml(tx.type_mouvement)}</td>
+              <td class="py-2 px-3 font-mono text-slate-500 whitespace-nowrap">${KABO.escapeHtml(tx.reference_entite)}</td>
+              <td class="py-2 px-3 text-slate-600">${KABO.escapeHtml(tx.description)}</td>
+              <td class="py-2 px-3 text-right font-black tabular-nums whitespace-nowrap ${tx.debit_credit === 'DB' ? 'text-red-700' : 'text-green-700'}">
+                ${tx.debit_credit === 'DB' ? '-' : '+'}${KABO.formatFCFA(tx.montant)}
+              </td>
+            </tr>
+          `).join('');
+        }
+      }
+
+      function renderMetriques(m) {
+        const live = m.reel_temps_live || {};
+        const proj = m.projection_m1 || {};
+
+        document.getElementById('live-encaissements').textContent = KABO.formatFCFA(live.encaissements_clients_fcfa || 0);
+        document.getElementById('live-net-kabo').textContent = KABO.formatFCFA(live.benefice_net_pur_kabo_fcfa || 0);
+        document.getElementById('live-grossistes').textContent = KABO.formatFCFA(live.paiements_grossistes_fcfa || 0);
+        document.getElementById('live-tricycles').textContent = KABO.formatFCFA(live.remunerations_tricycle_fcfa || 0);
+        document.getElementById('live-relais').textContent = KABO.formatFCFA(live.commissions_relais_debloquees_fcfa || 0);
+        document.getElementById('live-momo').textContent = KABO.formatFCFA(live.frais_momo_fcfa || 0);
+        document.getElementById('live-avaries').textContent = KABO.formatFCFA(live.fonds_reserve_avaries_disponible_fcfa || 0);
+
+        document.getElementById('m1-volume').textContent = KABO.formatFCFA(proj.volume_financier_total_fcfa ?? 8000000);
+        document.getElementById('m1-net-pur').textContent = KABO.formatFCFA(proj.benefice_net_pur_kabo_fcfa ?? 250000);
+        document.getElementById('m1-eco-familles').textContent = KABO.formatFCFA(proj.economie_restituee_familles_fcfa ?? 1000000);
+        document.getElementById('m1-grossistes').textContent = KABO.formatFCFA(proj.paiements_grossistes_fcfa ?? 6800000);
+        document.getElementById('m1-tricycles').textContent = KABO.formatFCFA(proj.courses_transporteurs_fcfa ?? 400000);
+        document.getElementById('m1-relais').textContent = KABO.formatFCFA(proj.commissions_relais_fcfa ?? 400000);
+        document.getElementById('m1-momo').textContent = KABO.formatFCFA(proj.frais_operateurs_momo_fcfa ?? 120000);
+        document.getElementById('m1-avaries').textContent = KABO.formatFCFA(proj.fonds_reserve_avaries_fcfa ?? 30000);
+        document.getElementById('m1-marge-avant').textContent = KABO.formatFCFA(proj.marge_residuelle_avant_reserve_fcfa ?? 280000);
+      }
+
+      async function indemniserLitige(partId) {
+        try {
+          const res = await KABO.apiFetch(`/api/admin/litiges/${encodeURIComponent(partId)}/indemniser`, { method: 'POST' });
+          KABO.playBeep('success');
+          KABO.showToast(res.message || 'Indemnisation effectuée via le Fonds Réserve Avaries.', 'success');
+          await refreshAll();
+        } catch (err) {
+          KABO.showToast(err.message, 'error');
+        }
+      }
+
+      document.getElementById('btn-sim-h4').addEventListener('click', async () => {
+        try {
+          const res = await KABO.apiFetch('/api/admin/simuler-timeout-h4', { method: 'POST' });
+          KABO.playBeep('alert');
+          KABO.showToast(res.message || 'Vérification H-4 exécutée.', 'warning');
+          await refreshAll();
+        } catch (err) {
+          KABO.showToast(err.message, 'error');
+        }
+      });
+
+      document.getElementById('btn-reset-demo').addEventListener('click', async () => {
+        if (!window.confirm('Réinitialiser toute la base kabo_core.db à l\'état initial de démonstration ?')) return;
+        try {
+          const res = await KABO.apiFetch('/api/admin/reset-demo', { method: 'POST' });
+          KABO.playBeep('success');
+          KABO.showToast(res.message || 'Base démo réinitialisée !', 'success');
+          await refreshAll();
+        } catch (err) {
+          KABO.showToast(err.message, 'error');
+        }
+      });
+
+      KABO.connectWS('admin', async (msg) => {
+        if (msg.message) {
+          const kind = msg.event === 'LITIGE_SIGNALE' || msg.event === 'ALERTE_TIMEOUT_H4' ? 'warning' :
+                       msg.event === 'RETRAIT_VALIDE' || msg.event === 'TOURNEE_LIVREE_RELAIS' ? 'success' : 'info';
+          KABO.showToast(msg.message, kind);
+        }
+        await refreshAll();
+      });
+
+      refreshAll();
+    })();
+  </script>
+</body>
+</html>

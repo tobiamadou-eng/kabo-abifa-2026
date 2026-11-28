@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0F172A" />
+  <title>KABO Chauffeur — Tournée Tricycle (Min. 5 Cartons)</title>
+  <link rel="manifest" href="/shared/manifest.json" />
+  <link rel="icon" href="/shared/icon.svg" type="image/svg+xml" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/shared/styles.css" />
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen pb-16 font-sans">
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-5xl mx-auto px-4 py-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <a href="/" class="shrink-0" title="Portail KABO">
+            <img src="/shared/icon.svg" alt="KABO" class="w-9 h-9 rounded-lg" />
+          </a>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-black text-base tracking-tight">KABO Tricycle</span>
+              <span id="ws-status-badge" class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">Live</span>
+            </div>
+            <p id="chauffeur-meta" class="text-[11px] text-slate-300">Tournées groupées • Règle min. 5 cartons</p>
+          </div>
+        </div>
+        <span class="text-xs font-black bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2.5 py-1 rounded-xl">
+          400 F / carton
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <div class="bg-amber-600 text-white">
+    <div class="max-w-5xl mx-auto px-4 py-2 text-xs font-bold flex flex-wrap items-center justify-between gap-2">
+      <span>🛡️ Course garantie : 2 000 FCFA min.</span>
+      <span class="bg-white/20 px-2 py-0.5 rounded">Seuil strict : ≥ 5 cartons</span>
+    </div>
+  </div>
+
+  <main class="max-w-5xl mx-auto px-4 py-5 space-y-5">
+    <div id="tournees-list" class="space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-500">
+        Chargement de vos feuilles de route...
+      </div>
+    </div>
+  </main>
+
+  <script src="/shared/kabo.js"></script>
+  <script>
+    (function () {
+      const photoCache = {};
+
+      async function loadTournees() {
+        try {
+          const tournees = await KABO.apiFetch('/api/chauffeur/tournees');
+          renderTournees(tournees || []);
+        } catch (err) {
+          KABO.showToast(err.message, 'error');
+        }
+      }
+
+      function renderTournees(tournees) {
+        const container = document.getElementById('tournees-list');
+        if (tournees.length === 0) {
+          container.innerHTML = `
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-500">
+              Aucune tournée planifiée pour le moment.
+            </div>
+          `;
+          return;
+        }
+
+        const first = tournees[0];
+        if (first && first.transporteur_nom) {
+          document.getElementById('chauffeur-meta').textContent =
+            `${first.transporteur_nom} • ${first.vehicule_immatriculation || 'Tricycle'}`;
+        }
+
+        container.innerHTML = '';
+        tournees.forEach((t) => {
+          const nb = Number(t.nombre_cartons || 0);
+          const minReq = Number(t.minimum_requis || 5);
+          const pct = Math.min(100, Math.round((nb / minReq) * 100));
+          const isReady = nb >= minReq;
+          const cartons = t.cartons || [];
+          const relais = t.relais || {};
+
+          let actionHtml = '';
+          if (t.statut === 'EN_CONSTITUTION' || t.statut === 'PRETE_DEPART') {
+            actionHtml = `
+              <div class="space-y-3 pt-1">
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+                  <div class="flex items-center justify-between text-xs font-bold text-slate-700">
+                    <span>📸 Contrôle scellés à l'entrepôt</span>
+                    <span id="photo-status-${KABO.escapeHtml(t.id)}" class="text-[11px] ${photoCache[t.id] ? 'text-green-700' : 'text-slate-400'}">
+                      ${photoCache[t.id] ? 'Photo enregistrée' : 'Optionnel en démo'}
+                    </span>
+                  </div>
+                  <input type="file" accept="image/*" capture="environment" data-photo-input="${KABO.escapeHtml(t.id)}"
+                    class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-200 file:text-slate-800 hover:file:bg-slate-300" />
+                </div>
+
+                ${!isReady ? `
+                  <div class="bg-orange-50 border border-orange-200 rounded-xl p-3 text-xs font-bold text-orange-800">
+                    🔒 Départ bloqué : il manque ${minReq - nb} carton(s) pour atteindre le seuil de rentabilité (${minReq} cartons = ${KABO.formatFCFA(t.remuneration_totale)}).
+                  </div>
+                ` : ''}
+
+                <button type="button" data-start-tournee="${KABO.escapeHtml(t.id)}"
+                  ${!isReady ? 'disabled' : ''}
+                  class="w-full font-black text-sm py-3.5 px-4 rounded-xl transition ${isReady ? 'bg-green-600 hover:bg-green-700 text-white shadow-lg shadow-green-600/25 pulse-cta' : 'bg-slate-300 text-slate-500 cursor-not-allowed'}">
+                  ${isReady ? `🚀 Démarrer la tournée (${nb} cartons • ${KABO.formatNumber(t.remuneration_totale)} F)` : `En attente de ${minReq - nb} carton(s)... (${nb}/${minReq})`}
+                </button>
+              </div>
+            `;
+          } else if (t.statut === 'EN_ROUTE') {
+            if (t.arrivee_signalee) {
+              actionHtml = `
+                <div class="bg-blue-50 border border-blue-200 rounded-xl p-3.5 text-xs font-extrabold text-blue-900 text-center">
+                  ⏳ Arrivée signalée devant ${KABO.escapeHtml(relais.nom_commerce || 'le Relais')}.<br/>
+                  <span class="font-medium text-blue-700">Procédez à l'ouverture contradictoire des ${nb} cartons avec la commerçante.</span>
+                </div>
+              `;
+            } else {
+              actionHtml = `
+                <button type="button" data-arrive-tournee="${KABO.escapeHtml(t.id)}"
+                  class="w-full bg-orange-600 hover:bg-orange-700 text-white font-black text-sm py-3.5 px-4 rounded-xl shadow-lg transition">
+                  📍 Signaler mon arrivée devant le Relais
+                </button>
+              `;
+            }
+          } else if (t.statut === 'LIVREE_AU_RELAIS') {
+            actionHtml = `
+              <div class="bg-green-50 border border-green-300 rounded-xl p-3.5 text-xs font-extrabold text-green-800 text-center">
+                ✅ Tournée livrée & ouverture contradictoire validée !<br/>
+                <span class="font-bold text-green-700">+${KABO.formatFCFA(t.remuneration_totale)} validés sur votre course.</span>
+              </div>
+            `;
+          }
+
+          const card = document.createElement('article');
+          card.className = 'bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start';
+          card.innerHTML = `
+            <div class="lg:col-span-5 space-y-4">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="font-mono text-xs font-bold text-slate-400">${KABO.escapeHtml(t.id)}</span>
+                  <h2 class="text-lg font-black text-slate-900">📍 ${KABO.escapeHtml(relais.nom_commerce || 'Point Relais')}</h2>
+                  <p class="text-xs text-slate-500">${KABO.escapeHtml(relais.quartier || '')} • ${KABO.escapeHtml(relais.repere_visuel || '')}</p>
+                </div>
+                <div class="shrink-0">${KABO.renderStatusBadge(t.statut)}</div>
+              </div>
+
+              <!-- Rémunération & Règle 5 cartons -->
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <p class="text-[11px] font-bold uppercase text-slate-500">Rémunération tournée</p>
+                    <p class="text-xl font-black text-slate-900 tabular-nums">${KABO.formatFCFA(t.remuneration_totale)}</p>
+                  </div>
+                  <div class="text-right">
+                    <p class="text-[11px] font-bold uppercase text-slate-500">Chargement</p>
+                    <p class="text-xl font-black ${isReady ? 'text-green-700' : 'text-orange-600'} tabular-nums">${nb} / ${minReq} <span class="text-xs font-bold">cartons</span></p>
+                  </div>
+                </div>
+                <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
+                  <div class="${isReady ? 'bg-green-600' : 'bg-orange-500'} h-3 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                </div>
+              </div>
+
+              ${actionHtml}
+            </div>
+
+            <!-- Liste des cartons scellés -->
+            <div class="lg:col-span-7">
+              <p class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">Manifeste cartons scellés (${cartons.length})</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto kabo-scroll pr-1">
+                ${cartons.map((c, idx) => `
+                  <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2.5 text-xs">
+                    <span class="font-bold text-slate-800 truncate">${idx + 1}. ${KABO.escapeHtml(c.produit_nom)}</span>
+                    <span class="shrink-0">${KABO.renderStatusBadge(c.statut)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+
+          const photoInput = card.querySelector(`[data-photo-input="${t.id}"]`);
+          if (photoInput) {
+            photoInput.addEventListener('change', (ev) => {
+              const file = ev.target.files && ev.target.files[0];
+              if (!file) return;
+              const reader = new FileReader();
+              reader.onload = () => {
+                photoCache[t.id] = typeof reader.result === 'string' ? reader.result.slice(0, 120000) : 'photo-ok';
+                const statusEl = document.getElementById(`photo-status-${t.id}`);
+                if (statusEl) {
+                  statusEl.textContent = '✓ Photo prête';
+                  statusEl.className = 'text-[11px] text-green-700 font-bold';
+                }
+              };
+              reader.readAsDataURL(file);
+            });
+          }
+
+          const startBtn = card.querySelector(`[data-start-tournee="${t.id}"]`);
+          if (startBtn && isReady) {
+            startBtn.addEventListener('click', () => demarrerTournee(t.id, startBtn));
+          }
+
+          const arriveBtn = card.querySelector(`[data-arrive-tournee="${t.id}"]`);
+          if (arriveBtn) {
+            arriveBtn.addEventListener('click', () => signalerArrivee(t.id, arriveBtn));
+          }
+
+          container.appendChild(card);
+        });
+      }
+
+      async function demarrerTournee(tourneeId, btn) {
+        btn.disabled = true;
+        btn.textContent = 'Enregistrement départ...';
+        try {
+          const res = await KABO.apiFetch(`/api/chauffeur/tournees/${encodeURIComponent(tourneeId)}/demarrer`, {
+            method: 'POST',
+            body: {
+              photo_controle_prise_en_charge: photoCache[tourneeId] || 'mock-ok-depot-kpota'
+            }
+          });
+          KABO.playBeep('success');
+          KABO.vibrate([80, 40, 80]);
+          KABO.showToast(res.message || 'Tournée démarrée ! En route vers le Relais.', 'success');
+          await loadTournees();
+        } catch (err) {
+          KABO.playBeep('error');
+          KABO.showToast(err.message, 'error');
+          await loadTournees();
+        }
+      }
+
+      async function signalerArrivee(tourneeId, btn) {
+        btn.disabled = true;
+        btn.textContent = 'Notification au relais...';
+        try {
+          const res = await KABO.apiFetch(`/api/chauffeur/tournees/${encodeURIComponent(tourneeId)}/arriver-relais`, {
+            method: 'POST'
+          });
+          KABO.playBeep('success');
+          KABO.showToast(res.message || 'Arrivée signalée à Maman Grâce !', 'success');
+          await loadTournees();
+        } catch (err) {
+          KABO.showToast(err.message, 'error');
+          await loadTournees();
+        }
+      }
+
+      KABO.connectWS('chauffeur', async (msg) => {
+        if (msg.message) {
+          const kind = msg.event === 'CARTON_PRET_GROSSISTE' || msg.event === 'TOURNEE_LIVREE_RELAIS' ? 'success' : 'info';
+          KABO.showToast(msg.message, kind);
+          if (msg.event === 'CARTON_PRET_GROSSISTE') KABO.playBeep('alert');
+        }
+        await loadTournees();
+      });
+
+      loadTournees();
+    })();
+  </script>
+</body>
+</html>

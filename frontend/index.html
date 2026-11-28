@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0F172A" />
+  <title>KABO — Portail Démo 4+1 (ABIFA 2026)</title>
+  <link rel="manifest" href="/shared/manifest.json" />
+  <link rel="icon" href="/shared/icon.svg" type="image/svg+xml" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <link rel="stylesheet" href="/shared/styles.css" />
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen font-sans">
+  <header class="bg-slate-900 text-white border-b border-slate-800">
+    <div class="max-w-5xl mx-auto px-4 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <img src="/shared/icon.svg" alt="KABO" class="w-11 h-11 rounded-xl shadow" />
+        <div>
+          <h1 class="text-xl font-black tracking-tight">KABO — Architecture « 4+1 en 1 »</h1>
+          <p class="text-xs text-slate-300">Arbitrage Financier & Logistique Relais-First • Abomey-Calavi (Hackathon ABIFA 2026)</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="ws-status-badge" class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300">Live</span>
+        <a href="/client" class="bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">
+          Lancer Vue Client →
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-6 space-y-6">
+    <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <span class="inline-block text-[11px] font-bold uppercase tracking-wider bg-orange-100 text-orange-800 px-2.5 py-0.5 rounded-full">
+            Démonstration Live Multi-Smartphones
+          </span>
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900 mt-1">
+            Choisissez une interface ou scannez son QR code depuis un téléphone
+          </h2>
+        </div>
+        <div class="text-xs text-slate-500 font-medium">
+          Base carton : <strong class="text-slate-900">8 000 FCFA</strong> • Économie client : <strong class="text-green-700">-1 000 FCFA</strong>
+        </div>
+      </div>
+    </section>
+
+    <section id="portal-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></section>
+  </main>
+
+  <script src="/shared/kabo.js"></script>
+  <script>
+    (function () {
+      const roles = [
+        {
+          path: '/client',
+          title: '1. Vue Client (Acheteur)',
+          badge: 'Smartphone 1',
+          color: 'border-orange-500',
+          btn: 'bg-orange-600 hover:bg-orange-700',
+          desc: 'Choix du Point Relais, jauge dynamique 3/4 → 4/4, paiement MoMo simulé, ticket QR + code 6 chiffres et suivi direct.'
+        },
+        {
+          path: '/grossiste',
+          title: '2. Vue Grossiste (Kpota)',
+          badge: 'Smartphone 2 / PC',
+          color: 'border-blue-500',
+          btn: 'bg-blue-600 hover:bg-blue-700',
+          desc: 'Réception des cartons complets (4/4), sortie du stock scellé (6 800 F), rattachement à la tournée tricycle et gestion stock.'
+        },
+        {
+          path: '/chauffeur',
+          title: '3. Vue Chauffeur Tricycle',
+          badge: 'Smartphone 3',
+          color: 'border-amber-500',
+          btn: 'bg-amber-600 hover:bg-amber-700',
+          desc: 'Règle stricte tournée ≥ 5 cartons (2 000 F garantis), contrôle prise en charge au dépôt et signalement d\'arrivée au relais.'
+        },
+        {
+          path: '/relais',
+          title: '4. Vue Commerçante Relais',
+          badge: 'Smartphone 4',
+          color: 'border-green-600',
+          btn: 'bg-green-600 hover:bg-green-700',
+          desc: 'Ouverture contradictoire, scanner QR caméra + fallback 6 chiffres, remise physique irrévocable et +100 FCFA instantanés au wallet.'
+        },
+        {
+          path: '/admin',
+          title: '5. Cockpit Admin Superviseur',
+          badge: 'Écran Jury / PC',
+          color: 'border-slate-900',
+          btn: 'bg-slate-900 hover:bg-slate-800',
+          desc: 'Supervision temps réel, audit comptable Option A au franc près, métriques M+1 (250 000 F net), simulation H-4 et Reset Démo.'
+        }
+      ];
+
+      const grid = document.getElementById('portal-grid');
+      roles.forEach((r, idx) => {
+        const fullUrl = `${window.location.origin}${r.path}`;
+        const card = document.createElement('div');
+        card.className = `bg-white rounded-2xl border-t-4 ${r.color} border-x border-b border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-4`;
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-[11px] font-bold uppercase tracking-wide bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-full">${r.badge}</span>
+              <span class="font-mono text-xs text-slate-400">${r.path}</span>
+            </div>
+            <h3 class="text-lg font-extrabold text-slate-900">${r.title}</h3>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">${r.desc}</p>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col items-center">
+            <div id="qr-portal-${idx}" class="qr-box"></div>
+            <p class="font-mono text-[11px] text-slate-500 mt-2 break-all text-center">${fullUrl}</p>
+          </div>
+          <a href="${r.path}" class="w-full text-center text-white font-bold text-sm py-3 px-4 rounded-xl shadow transition ${r.btn}">
+            Ouvrir ${r.path} →
+          </a>
+        `;
+        grid.appendChild(card);
+        KABO.renderQRCode(document.getElementById(`qr-portal-${idx}`), fullUrl, 118);
+      });
+
+      KABO.connectWS('admin');
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0F172A" />
+  <title>KABO Point Relais — Comptoir & Scanner QR</title>
+  <link rel="manifest" href="/shared/manifest.json" />
+  <link rel="icon" href="/shared/icon.svg" type="image/svg+xml" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <link rel="stylesheet" href="/shared/styles.css" />
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen pb-20 font-sans">
+  <!-- Header & Wallet Commerçante -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-6xl mx-auto px-4 py-3.5">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <a href="/" class="shrink-0" title="Portail KABO">
+              <img src="/shared/icon.svg" alt="KABO" class="w-9 h-9 rounded-lg" />
+            </a>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-black text-base tracking-tight">KABO Relais</span>
+                <span id="ws-status-badge" class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">Live</span>
+              </div>
+              <p id="relais-header-sub" class="text-[11px] text-slate-300">Boutique Maman Grâce • Agori</p>
+            </div>
+          </div>
+          <button id="btn-withdraw-momo-mobile" type="button" class="md:hidden text-xs font-bold bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-xl transition">
+            Retirer MoMo
+          </button>
+        </div>
+
+        <div class="bg-slate-800 border border-slate-700 rounded-xl px-4 py-2 flex items-center justify-between gap-4 md:min-w-[360px]">
+          <div>
+            <p class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Wallet Commissions (+100 F / retrait)</p>
+            <p id="wallet-balance" class="text-xl sm:text-2xl font-black text-green-400 tabular-nums transition-transform">0 FCFA</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="hidden sm:inline-block text-[11px] font-bold bg-green-500/20 text-green-300 border border-green-500/30 px-2.5 py-1 rounded-lg">
+              Zéro avance stock
+            </span>
+            <button id="btn-withdraw-momo" type="button" class="hidden md:inline-flex text-xs font-bold bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-lg transition">
+              Retirer MoMo
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- COLONNE GAUCHE : RÉCEPTION & SCANNER COMPTOIR -->
+    <div class="lg:col-span-5 space-y-5">
+      <!-- RÉCEPTION CONTRADICTOIRE TOURNÉE -->
+      <section id="reception-section" class="hidden space-y-2.5">
+        <h2 class="text-xs font-black uppercase tracking-wider text-orange-700">
+          🚚 Réception Tricycle & Ouverture Contradictoire
+        </h2>
+        <div id="reception-list" class="space-y-3"></div>
+      </section>
+
+      <!-- BOUCLIER AU COMPTOIR : SCANNER QR + CODE 6 CHIFFRES -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <span class="inline-block text-[11px] font-extrabold uppercase tracking-wide bg-green-100 text-green-800 px-2 py-0.5 rounded-full">
+              Contrôle Contradictoire
+            </span>
+            <h2 class="text-base font-black text-slate-900 mt-1">Scanner le Pass Retrait Client</h2>
+          </div>
+          <button id="btn-toggle-camera" type="button"
+            class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition shrink-0">
+            📷 Caméra
+          </button>
+        </div>
+
+        <!-- Zone Caméra html5-qrcode -->
+        <div id="camera-wrapper" class="hidden space-y-2">
+          <div id="qr-reader" class="w-full rounded-xl overflow-hidden border-2 border-slate-900 bg-black"></div>
+          <p class="text-[11px] text-center text-slate-500">Visez le QR Code sur le smartphone du client.</p>
+        </div>
+        <div id="camera-error" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs font-semibold text-amber-800"></div>
+
+        <!-- Résultat Post-Scan Irrévocable -->
+        <div id="scan-result-box" class="hidden rounded-2xl p-4 border-2 space-y-2"></div>
+
+        <!-- Fallback Code Secret 6 Chiffres / Token -->
+        <form id="form-manual-code" class="space-y-2.5 pt-2 border-t border-slate-100">
+          <label for="input-code-secours" class="block text-xs font-extrabold text-slate-700">
+            Ou saisir le Code Secours 6 chiffres (téléphone simple / sans caméra)
+          </label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="input-code-secours" type="text" autocomplete="off" placeholder="Ex: 852963 ou KABO-RETRAIT-..."
+              class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono font-bold focus:outline-none focus:ring-2 focus:ring-green-600" />
+            <button type="submit"
+              class="bg-green-600 hover:bg-green-700 text-white font-black text-sm px-4 py-2.5 rounded-xl shadow transition shrink-0">
+              Valider
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <!-- COLONNE DROITE : CARTONS AU COMPTOIR & HISTORIQUE COMMISSIONS -->
+    <div class="lg:col-span-7 space-y-5">
+      <section class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-black uppercase tracking-wide text-slate-800">
+            📦 Cartons au comptoir (4 lots / carton)
+          </h2>
+          <span id="count-comptoir" class="text-xs font-black bg-slate-200 text-slate-800 px-2.5 py-0.5 rounded-full">0</span>
+        </div>
+        <div id="comptoir-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 text-center text-xs text-slate-500">
+            Chargement du comptoir...
+          </div>
+        </div>
+      </section>
+
+      <section class="space-y-2.5">
+        <h2 class="text-sm font-black uppercase tracking-wide text-slate-800">
+          💸 Dernières commissions débloquées
+        </h2>
+        <div id="commissions-list" class="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- MODALE SIGNALEMENT LITIGE / AVARIE -->
+  <div id="modal-litige" class="hidden fixed inset-0 z-50 bg-slate-900/75 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black text-slate-900">⚠️ Signaler une avarie au comptoir</h3>
+        <button id="close-modal-litige" type="button" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold">✕</button>
+      </div>
+      <p id="litige-part-info" class="text-xs font-bold text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3"></p>
+      <form id="form-litige" class="space-y-3">
+        <div>
+          <label for="select-motif" class="block text-xs font-bold text-slate-700 mb-1">Motif constaté</label>
+          <select id="select-motif" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold">
+            <option value="degat_eaux">Dégât des eaux / carton mouillé</option>
+            <option value="emballage_perce">Emballage percé / paquet éventré</option>
+            <option value="manquant_comptoir">Unité manquante à l'ouverture</option>
+          </select>
+        </div>
+        <div>
+          <label for="input-litige-desc" class="block text-xs font-bold text-slate-700 mb-1">Description</label>
+          <input id="input-litige-desc" type="text" required placeholder="Ex: Paquet percé constaté au comptoir"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
+        </div>
+        <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white font-black text-sm py-3 rounded-xl">
+          Transmettre au Fonds Réserve Avaries
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE RETRAIT WALLET SIMULÉ -->
+  <div id="modal-withdraw" class="hidden fixed inset-0 z-50 bg-slate-900/75 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black text-slate-900">Virement Commissions → MoMo</h3>
+        <button id="close-modal-withdraw" type="button" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold">✕</button>
+      </div>
+      <p class="text-xs text-slate-600">
+        Solde disponible : <strong id="withdraw-amount" class="text-green-700 text-sm">0 FCFA</strong><br/>
+        Les commissions de 100 F/part sont cumulées à chaque scan validé sans aucune avance de trésorerie.
+      </p>
+      <button id="confirm-withdraw-sim" type="button" class="w-full bg-green-600 hover:bg-green-700 text-white font-black text-sm py-3 rounded-xl">
+        Simuler virement MTN MoMo instantané
+      </button>
+    </div>
+  </div>
+
+  <script src="/shared/kabo.js"></script>
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const RELAIS_ID = params.get('relais') || 'rel-001';
+
+      let html5Qr = null;
+      let cameraActive = false;
+      let lastScanned = { value: '', time: 0 };
+      let litigeTargetPart = null;
+      let lastWallet = null;
+
+      async function loadDashboard() {
+        try {
+          const data = await KABO.apiFetch(`/api/relais/${encodeURIComponent(RELAIS_ID)}/dashboard`);
+          renderDashboard(data);
+        } catch (err) {
+          KABO.showToast(err.message, 'error');
+        }
+      }
+
+      function renderDashboard(data) {
+        const relais = data.relais || {};
+        document.getElementById('relais-header-sub').textContent =
+          `${relais.nom_commerce || 'Point Relais'} • ${relais.quartier || 'Calavi'}`;
+
+        const solde = Number(data.solde_wallet_commissions ?? relais.solde_wallet_commissions ?? 0);
+        const walletEl = document.getElementById('wallet-balance');
+        walletEl.textContent = KABO.formatFCFA(solde);
+        document.getElementById('withdraw-amount').textContent = KABO.formatFCFA(solde);
+        if (lastWallet !== null && solde > lastWallet) {
+          walletEl.classList.add('scale-110');
+          setTimeout(() => walletEl.classList.remove('scale-110'), 450);
+        }
+        lastWallet = solde;
+
+        // 1. Tournées en attente de réception contradictoire
+        const tournees = data.tournees_en_attente_reception || [];
+        const recSec = document.getElementById('reception-section');
+        const recList = document.getElementById('reception-list');
+        if (tournees.length === 0) {
+          recSec.classList.add('hidden');
+          recList.innerHTML = '';
+        } else {
+          recSec.classList.remove('hidden');
+          recList.innerHTML = '';
+          tournees.forEach((t) => {
+            const arrived = Boolean(t.arrivee_signalee);
+            const card = document.createElement('div');
+            card.className = `rounded-2xl border-2 p-4 space-y-3 shadow-sm ${arrived ? 'bg-orange-50 border-orange-500' : 'bg-white border-amber-300'}`;
+            card.innerHTML = `
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="inline-block text-[11px] font-black uppercase px-2 py-0.5 rounded-full ${arrived ? 'bg-orange-600 text-white animate-pulse' : 'bg-amber-100 text-amber-800'}">
+                    ${arrived ? '🔔 Tricycle devant la boutique !' : '🚚 Tricycle en approche'}
+                  </span>
+                  <h3 class="text-base font-black text-slate-900 mt-1">Tournée ${KABO.escapeHtml(t.id)} — ${t.nombre_cartons} cartons scellés</h3>
+                  <p class="text-xs text-slate-600">Ouvrez les cartons devant le chauffeur et vérifiez les paquets intacts avant validation.</p>
+                </div>
+              </div>
+              <div class="space-y-1 text-xs text-slate-700 bg-white/80 rounded-xl p-2.5 border border-slate-200">
+                ${(t.cartons || []).map((c, i) => `<div>${i + 1}. ${KABO.escapeHtml(c.produit_nom)}</div>`).join('')}
+              </div>
+              <button type="button" data-receive-tournee="${KABO.escapeHtml(t.id)}"
+                class="w-full bg-green-600 hover:bg-green-700 text-white font-black text-sm py-3 px-4 rounded-xl shadow transition">
+                ✅ Confirmer réception & ouverture contradictoire
+              </button>
+            `;
+            card.querySelector('[data-receive-tournee]').addEventListener('click', (e) => recevoirTournee(t.id, e.currentTarget));
+            recList.appendChild(card);
+          });
+        }
+
+        // 2. Cartons au comptoir
+        const cartons = data.cartons_au_comptoir || [];
+        document.getElementById('count-comptoir').textContent = String(cartons.length);
+        const comptoirEl = document.getElementById('comptoir-list');
+
+        if (cartons.length === 0) {
+          comptoirEl.innerHTML = `
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 text-center text-xs text-slate-500">
+              Aucun carton ouvert au comptoir pour le moment.
+            </div>
+          `;
+        } else {
+          comptoirEl.innerHTML = '';
+          cartons.forEach((c) => {
+            const parts = c.parts || [];
+            const card = document.createElement('article');
+            card.className = 'bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3';
+            card.innerHTML = `
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-black text-slate-900">${KABO.escapeHtml(c.produit_nom)}</h3>
+                  <p class="text-[11px] text-slate-500">${KABO.escapeHtml(c.format_packaging)} • <span class="font-mono">${KABO.escapeHtml(c.pool_id)}</span></p>
+                </div>
+                <div class="shrink-0">${KABO.renderStatusBadge(c.statut)}</div>
+              </div>
+              <div class="space-y-2">
+                ${parts.map((p) => {
+                  const canReport = p.statut === 'DISPONIBLE_RETRAIT';
+                  return `
+                    <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
+                      <div class="min-w-0">
+                        <span class="font-black text-slate-900">${KABO.escapeHtml(p.code_lot)}</span>
+                        <span class="text-slate-600"> — ${KABO.escapeHtml(p.client_nom)}</span>
+                      </div>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        ${KABO.renderStatusBadge(p.statut)}
+                        ${canReport ? `
+                          <button type="button" data-litige-part="${KABO.escapeHtml(p.part_id)}" data-litige-label="${KABO.escapeHtml(p.code_lot + ' — ' + p.client_nom)}"
+                            class="text-[11px] font-bold text-red-600 hover:bg-red-50 border border-red-200 px-2 py-0.5 rounded-lg" title="Signaler une avarie">
+                            ⚠️
+                          </button>
+                        ` : ''}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `;
+
+            card.querySelectorAll('[data-litige-part]').forEach((btn) => {
+              btn.addEventListener('click', () => {
+                openLitigeModal(btn.getAttribute('data-litige-part'), btn.getAttribute('data-litige-label'));
+              });
+            });
+
+            comptoirEl.appendChild(card);
+          });
+        }
+
+        // 3. Historique commissions
+        const comms = data.historique_commissions || [];
+        const commEl = document.getElementById('commissions-list');
+        if (comms.length === 0) {
+          commEl.innerHTML = `<div class="p-4 text-center text-xs text-slate-500">Aucune commission enregistrée sur cette session.</div>`;
+        } else {
+          commEl.innerHTML = comms.map((item) => `
+            <div class="px-4 py-3 flex items-center justify-between gap-2 text-xs">
+              <div class="min-w-0">
+                <p class="font-bold text-slate-800 truncate">${KABO.escapeHtml(item.description || 'Commission retrait comptoir')}</p>
+                <p class="text-[11px] text-slate-400">${KABO.formatDateTime(item.created_at)}</p>
+              </div>
+              <span class="shrink-0 font-black text-green-700 tabular-nums">+${KABO.formatFCFA(item.montant)}</span>
+            </div>
+          `).join('');
+        }
+      }
+
+      async function recevoirTournee(tourneeId, btn) {
+        btn.disabled = true;
+        btn.textContent = 'Validation comptoir...';
+        try {
+          const res = await KABO.apiFetch(`/api/relais/${encodeURIComponent(RELAIS_ID)}/recevoir-tournee/${encodeURIComponent(tourneeId)}`, {
+            method: 'POST'
+          });
+          KABO.playBeep('success');
+          KABO.vibrate([80, 40, 80]);
+          KABO.showToast(res.message || 'Tournée réceptionnée ! Clients notifiés pour retrait.', 'success');
+          await loadDashboard();
+        } catch (err) {
+          KABO.playBeep('error');
+          KABO.showToast(err.message, 'error');
+          await loadDashboard();
+        }
+      }
+
+      function showScanFeedback(ok, htmlContent) {
+        const box = document.getElementById('scan-result-box');
+        box.classList.remove('hidden', 'bg-green-50', 'border-green-500', 'text-green-900', 'bg-red-50', 'border-red-500', 'text-red-900');
+        if (ok) {
+          box.classList.add('bg-green-50', 'border-green-500', 'text-green-900');
+        } else {
+          box.classList.add('bg-red-50', 'border-red-500', 'text-red-900');
+        }
+        box.innerHTML = htmlContent;
+      }
+
+      async function validerRetrait(payload) {
+        try {
+          const res = await KABO.apiFetch('/api/relais/scan-retrait', {
+            method: 'POST',
+            body: payload
+          });
+          KABO.playBeep('success');
+          KABO.vibrate([100, 50, 100]);
+          showScanFeedback(true, `
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sm font-black">✅ TICKET VALIDE — LOT REMIS</span>
+              <span class="bg-green-600 text-white text-xs font-black px-2.5 py-0.5 rounded-full">+${KABO.formatNumber(res.commission_debloquee)} FCFA</span>
+            </div>
+            <p class="text-base font-black text-slate-900">Remettre : ${KABO.escapeHtml(res.lot_a_remettre)}</p>
+            <p class="text-xs font-bold text-slate-700">Client : ${KABO.escapeHtml(res.client_nom)} • ${KABO.escapeHtml(res.produit_nom)}</p>
+            <p class="text-xs font-semibold text-green-800">${KABO.escapeHtml(res.message)} (Wallet : ${KABO.formatFCFA(res.nouveau_solde_wallet)})</p>
+          `);
+          await loadDashboard();
+        } catch (err) {
+          KABO.playBeep('error');
+          KABO.vibrate([250, 80, 250]);
+          showScanFeedback(false, `
+            <p class="text-sm font-black">🚨 RETRAIT REFUSÉ</p>
+            <p class="text-xs font-bold">${KABO.escapeHtml(err.message)}</p>
+          `);
+        }
+      }
+
+      async function toggleCamera() {
+        const wrapper = document.getElementById('camera-wrapper');
+        const errEl = document.getElementById('camera-error');
+        const btn = document.getElementById('btn-toggle-camera');
+        errEl.classList.add('hidden');
+
+        if (cameraActive) {
+          if (html5Qr) {
+            try { await html5Qr.stop(); } catch (_) {}
+          }
+          cameraActive = false;
+          wrapper.classList.add('hidden');
+          btn.textContent = '📷 Activer Caméra';
+          return;
+        }
+
+        if (typeof window.Html5Qrcode !== 'function') {
+          errEl.textContent = 'Librairie scanner indisponible hors-ligne. Utilisez le code secours 6 chiffres ci-dessous.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        wrapper.classList.remove('hidden');
+        btn.textContent = '⏹️ Fermer Caméra';
+        html5Qr = new window.Html5Qrcode('qr-reader');
+
+        try {
+          await html5Qr.start(
+            { facingMode: 'environment' },
+            { fps: 10, qrbox: { width: 230, height: 230 } },
+            async (decodedText) => {
+              const now = Date.now();
+              if (decodedText === lastScanned.value && now - lastScanned.time < 2500) {
+                return;
+              }
+              lastScanned = { value: decodedText, time: now };
+              await validerRetrait({
+                relais_id: RELAIS_ID,
+                qr_token_hash: decodedText.trim(),
+                code_secret_secours: null
+              });
+            }
+          );
+          cameraActive = true;
+        } catch (err) {
+          cameraActive = false;
+          wrapper.classList.add('hidden');
+          btn.textContent = '📷 Activer Caméra';
+          errEl.textContent = `Caméra indisponible (${err && err.message ? err.message : 'HTTPS requis sur mobile'}). Utilisez le code 6 chiffres ci-dessous.`;
+          errEl.classList.remove('hidden');
+        }
+      }
+
+      function openLitigeModal(partId, label) {
+        litigeTargetPart = partId;
+        document.getElementById('litige-part-info').textContent = `Part concernée : ${label} (${partId})`;
+        document.getElementById('input-litige-desc').value = '';
+        document.getElementById('modal-litige').classList.remove('hidden');
+      }
+
+      document.getElementById('btn-toggle-camera').addEventListener('click', toggleCamera);
+
+      document.getElementById('form-manual-code').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const input = document.getElementById('input-code-secours');
+        const val = input.value.trim();
+        if (!val) return;
+        const isSixDigits = /^\d{6}$/.test(val);
+        await validerRetrait({
+          relais_id: RELAIS_ID,
+          qr_token_hash: isSixDigits ? null : val,
+          code_secret_secours: isSixDigits ? val : null
+        });
+        input.value = '';
+      });
+
+      document.getElementById('close-modal-litige').addEventListener('click', () => {
+        document.getElementById('modal-litige').classList.add('hidden');
+      });
+
+      document.getElementById('form-litige').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!litigeTargetPart) return;
+        try {
+          const res = await KABO.apiFetch('/api/relais/signaler-litige', {
+            method: 'POST',
+            body: {
+              relais_id: RELAIS_ID,
+              part_id: litigeTargetPart,
+              motif: document.getElementById('select-motif').value,
+              description: document.getElementById('input-litige-desc').value.trim()
+            }
+          });
+          document.getElementById('modal-litige').classList.add('hidden');
+          KABO.showToast(res.message || 'Litige transmis au cockpit Admin.', 'warning');
+          await loadDashboard();
+        } catch (err) {
+          KABO.showToast(err.message, 'error');
+        }
+      });
+
+      document.getElementById('btn-withdraw-momo').addEventListener('click', () => {
+        document.getElementById('modal-withdraw').classList.remove('hidden');
+      });
+      const mobileWithdrawBtn = document.getElementById('btn-withdraw-momo-mobile');
+      if (mobileWithdrawBtn) {
+        mobileWithdrawBtn.addEventListener('click', () => {
+          document.getElementById('modal-withdraw').classList.remove('hidden');
+        });
+      }
+      document.getElementById('close-modal-withdraw').addEventListener('click', () => {
+        document.getElementById('modal-withdraw').classList.add('hidden');
+      });
+      document.getElementById('confirm-withdraw-sim').addEventListener('click', () => {
+        document.getElementById('modal-withdraw').classList.add('hidden');
+        KABO.playBeep('success');
+        KABO.showToast('Simulation : virement commissions MoMo déclenché vers le compte commerçante.', 'success');
+      });
+
+      KABO.connectWS('relais', async (msg) => {
+        if (msg.message) {
+          const kind = msg.event === 'TOURNEE_ARRIVEE_RELAIS' ? 'warning' : 'info';
+          KABO.showToast(msg.message, kind);
+          if (msg.event === 'TOURNEE_ARRIVEE_RELAIS') {
+            KABO.playBeep('alert');
+            KABO.vibrate([120, 60, 120]);
+          }
+        }
+        await loadDashboard();
+      });
+
+      loadDashboard();
+    })();
+  </script>
+</body>
+</html>

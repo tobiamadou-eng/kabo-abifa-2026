@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0F172A" />
+  <title>KABO Grossiste — Préparation Cartons Scellés</title>
+  <link rel="manifest" href="/shared/manifest.json" />
+  <link rel="icon" href="/shared/icon.svg" type="image/svg+xml" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/shared/styles.css" />
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen pb-16 font-sans">
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-6xl mx-auto px-4 py-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <a href="/" class="shrink-0" title="Portail KABO">
+            <img src="/shared/icon.svg" alt="KABO" class="w-9 h-9 rounded-lg" />
+          </a>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-black text-base tracking-tight">KABO Grossiste</span>
+              <span id="ws-status-badge" class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">Live</span>
+            </div>
+            <p class="text-[11px] text-slate-300">Dépôt Central Vivres Calavi • Zone Kpota</p>
+          </div>
+        </div>
+        <div class="text-right">
+          <p class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Encaissé sécurisé</p>
+          <p id="solde-grossiste" class="text-base sm:text-xl font-black text-green-400 tabular-nums">0 FCFA</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="bg-blue-950 text-blue-100 border-b border-blue-900">
+    <div class="max-w-6xl mx-auto px-4 py-2 text-xs font-semibold flex flex-wrap items-center justify-between gap-2">
+      <span>📦 Cartons scellés d'usine uniquement (ouverture au comptoir Relais)</span>
+      <span class="text-[11px] bg-blue-900 px-2 py-0.5 rounded">6 800 F / carton</span>
+    </div>
+  </div>
+
+  <main class="max-w-6xl mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- COLONNE GAUCHE : COMMANDES À PRÉPARER & QUAI D'ENLÈVEMENT -->
+    <div class="lg:col-span-7 space-y-6">
+      <section class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-black uppercase tracking-wide text-slate-800">
+            🔔 À préparer (4/4 atteints)
+          </h2>
+          <span id="count-a-preparer" class="text-xs font-black bg-orange-100 text-orange-800 px-2.5 py-0.5 rounded-full">0</span>
+        </div>
+        <div id="list-a-preparer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 text-center text-xs text-slate-500">
+            Chargement des bons grossiste...
+          </div>
+        </div>
+      </section>
+
+      <section class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-black uppercase tracking-wide text-slate-800">
+            ✅ Prêts au quai d'enlèvement
+          </h2>
+          <span id="count-prets" class="text-xs font-black bg-indigo-100 text-indigo-800 px-2.5 py-0.5 rounded-full">0</span>
+        </div>
+        <div id="list-prets" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+      </section>
+    </div>
+
+    <!-- COLONNE DROITE : CONTRÔLE STOCK CATALOGUE -->
+    <section class="lg:col-span-5 space-y-3 lg:sticky lg:top-24">
+      <h2 class="text-sm font-black uppercase tracking-wide text-slate-800">
+        🏭 Disponibilité Stock Dépôt
+      </h2>
+      <div id="list-produits" class="space-y-2.5"></div>
+    </section>
+  </main>
+
+  <script src="/shared/kabo.js"></script>
+  <script>
+    (function () {
+      const GROSSISTE_ID = 'gros-001';
+
+      async function loadDashboard() {
+        try {
+          const data = await KABO.apiFetch(`/api/grossiste/${GROSSISTE_ID}/dashboard`);
+          renderDashboard(data);
+        } catch (err) {
+          KABO.showToast(err.message, 'error');
+        }
+      }
+
+      function renderDashboard(data) {
+        document.getElementById('solde-grossiste').textContent = KABO.formatFCFA(data.solde_encaisse_fcfa || 0);
+
+        const aPreparer = data.cartons_a_preparer || [];
+        const prets = data.cartons_prets || [];
+        const produits = data.produits || [];
+
+        document.getElementById('count-a-preparer').textContent = String(aPreparer.length);
+        document.getElementById('count-prets').textContent = String(prets.length);
+
+        // 1. Cartons à préparer
+        const prepEl = document.getElementById('list-a-preparer');
+        if (aPreparer.length === 0) {
+          prepEl.innerHTML = `
+            <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-5 text-center text-xs text-slate-500">
+              Aucun carton en attente de préparation. Dès qu'un pool atteint 4/4, il apparaît ici instantanément.
+            </div>
+          `;
+        } else {
+          prepEl.innerHTML = '';
+          aPreparer.forEach((c) => {
+            const card = document.createElement('article');
+            card.className = 'bg-white rounded-2xl border-2 border-orange-400 shadow-md p-4 space-y-3';
+            card.innerHTML = `
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="inline-block bg-orange-100 text-orange-800 text-[11px] font-black px-2 py-0.5 rounded-md uppercase">
+                    Nouveau bon 4/4
+                  </span>
+                  <h3 class="text-base font-black text-slate-900 mt-1">${KABO.escapeHtml(c.produit_nom)}</h3>
+                  <p class="text-xs text-slate-500">${KABO.escapeHtml(c.format_packaging)} • <span class="font-mono">${KABO.escapeHtml(c.pool_id)}</span></p>
+                </div>
+                <div class="text-right shrink-0">
+                  <p class="text-sm font-black text-green-700 tabular-nums">${KABO.formatFCFA(c.prix_gros_carton)}</p>
+                  <p class="text-[10px] text-slate-400 font-semibold">Garanti MoMo</p>
+                </div>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs flex items-center justify-between">
+                <span>📍 Relais : <strong>${KABO.escapeHtml(c.relais_nom)}</strong></span>
+                <span class="font-bold text-slate-600">${KABO.escapeHtml(c.quartier)}</span>
+              </div>
+              <button type="button" data-prepare-pool="${KABO.escapeHtml(c.pool_id)}"
+                class="w-full bg-green-600 hover:bg-green-700 text-white font-black text-sm py-3 px-4 rounded-xl shadow transition">
+                ✅ Carton scellé prêt pour enlèvement
+              </button>
+            `;
+            card.querySelector('[data-prepare-pool]').addEventListener('click', (e) => preparerCarton(c.pool_id, e.currentTarget));
+            prepEl.appendChild(card);
+          });
+        }
+
+        // 2. Cartons prêts
+        const pretsEl = document.getElementById('list-prets');
+        if (prets.length === 0) {
+          pretsEl.innerHTML = `<div class="bg-white rounded-xl border border-slate-200 p-4 text-center text-xs text-slate-500">Aucun carton sur le quai d'enlèvement.</div>`;
+        } else {
+          pretsEl.innerHTML = prets.map((c) => `
+            <div class="bg-white rounded-xl border border-slate-200 p-3.5 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-sm font-extrabold text-slate-900 truncate">${KABO.escapeHtml(c.produit_nom)}</p>
+                <p class="text-xs text-slate-500">📍 ${KABO.escapeHtml(c.relais_nom)} (${KABO.escapeHtml(c.quartier)}) • Tournée <span class="font-mono">${KABO.escapeHtml(c.tournee_id || '—')}</span></p>
+              </div>
+              <div class="text-right shrink-0 space-y-1">
+                ${KABO.renderStatusBadge(c.statut)}
+                <p class="text-xs font-bold text-slate-700 tabular-nums">${KABO.formatFCFA(c.prix_gros_carton)}</p>
+              </div>
+            </div>
+          `).join('');
+        }
+
+        // 3. Catalogue & stock
+        const prodEl = document.getElementById('list-produits');
+        prodEl.innerHTML = '';
+        produits.forEach((p) => {
+          const inStock = Number(p.stock_disponible) === 1;
+          const row = document.createElement('div');
+          row.className = 'bg-white rounded-xl border border-slate-200 p-3.5 flex items-center justify-between gap-3';
+          row.innerHTML = `
+            <div class="min-w-0">
+              <p class="text-sm font-extrabold text-slate-900 truncate">${KABO.escapeHtml(p.designation)}</p>
+              <p class="text-xs text-slate-500">${KABO.escapeHtml(p.format_packaging)} • Gros : <strong>${KABO.formatFCFA(p.prix_gros_carton)}</strong></p>
+            </div>
+            <button type="button" data-toggle-stock="${KABO.escapeHtml(p.id)}"
+              class="shrink-0 text-xs font-black px-3 py-2 rounded-xl border transition ${inStock ? 'bg-green-50 text-green-800 border-green-300 hover:bg-green-100' : 'bg-red-50 text-red-700 border-red-300 hover:bg-red-100'}">
+              ${inStock ? '🟢 En stock' : '🔴 Rupture'}
+            </button>
+          `;
+          row.querySelector('[data-toggle-stock]').addEventListener('click', () => toggleStock(p.id));
+          prodEl.appendChild(row);
+        });
+      }
+
+      async function preparerCarton(poolId, btn) {
+        btn.disabled = true;
+        btn.textContent = 'Validation en cours...';
+        try {
+          const res = await KABO.apiFetch(`/api/grossiste/pools/${encodeURIComponent(poolId)}/preparer`, { method: 'POST' });
+          KABO.playBeep('success');
+          KABO.vibrate([70, 40, 70]);
+          KABO.showToast(res.message || 'Carton prêt ! Tournée chauffeur mise à jour.', 'success');
+          await loadDashboard();
+        } catch (err) {
+          KABO.playBeep('error');
+          KABO.showToast(err.message, 'error');
+          btn.disabled = false;
+          btn.textContent = '✅ Carton scellé prêt pour enlèvement';
+        }
+      }
+
+      async function toggleStock(produitId) {
+        try {
+          const res = await KABO.apiFetch(`/api/grossiste/produits/${encodeURIComponent(produitId)}/toggle-stock`, { method: 'POST' });
+          KABO.showToast(res.message || 'Stock mis à jour.', 'info');
+          await loadDashboard();
+        } catch (err) {
+          KABO.showToast(err.message, 'error');
+        }
+      }
+
+      KABO.connectWS('grossiste', async (msg) => {
+        if (msg.message) {
+          const kind = msg.event === 'POOL_UPDATED' ? 'warning' : 'info';
+          KABO.showToast(msg.message, kind);
+          if (msg.event === 'POOL_UPDATED') KABO.playBeep('alert');
+        }
+        await loadDashboard();
+      });
+
+      loadDashboard();
+    })();
+  </script>
+</body>
+</html>

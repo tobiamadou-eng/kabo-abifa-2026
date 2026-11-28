@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+ENV/
+.pytest_cache/
+
+# Base de données & runtime local
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# Environnement & secrets
+.env
+.env.*
+
+# Fichiers internes, gouvernance & supports confidentiels (gardés en local uniquement)
+GEMINI.md
+HANDOVER.md
+PROGRESS.md
+Notes/
+KABO_*.md
+*.pdf
+*.mp4
+
+# IDE / OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

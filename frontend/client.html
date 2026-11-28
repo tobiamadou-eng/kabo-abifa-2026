@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0F172A" />
+  <title>KABO Client — Achat Groupé Relais</title>
+  <link rel="manifest" href="/shared/manifest.json" />
+  <link rel="icon" href="/shared/icon.svg" type="image/svg+xml" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <link rel="stylesheet" href="/shared/styles.css" />
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen pb-20 font-sans">
+  <!-- Header Bleu Nuit Institutionnel -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-6xl mx-auto px-4 py-3">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <a href="/" class="shrink-0" title="Portail KABO">
+              <img src="/shared/icon.svg" alt="KABO" class="w-9 h-9 rounded-lg" />
+            </a>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-black tracking-tight text-base">KABO</span>
+                <span id="ws-status-badge" class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">Live</span>
+              </div>
+              <p class="text-[11px] text-slate-400">Prix gros sans avance de trésorerie</p>
+            </div>
+          </div>
+          <button id="btn-change-relais-mobile" type="button" class="md:hidden text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 rounded-xl transition">
+            Changer relais
+          </button>
+        </div>
+
+        <!-- Sélecteur Point Relais actif -->
+        <div class="bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-2 flex items-center justify-between gap-3 md:min-w-[360px]">
+          <div class="min-w-0">
+            <p class="text-[11px] text-orange-400 font-bold uppercase tracking-wide">📍 Mon Point Relais Unique</p>
+            <p id="relais-name" class="text-sm font-bold text-white truncate">Chargement...</p>
+            <p id="relais-repere" class="text-[11px] text-slate-300 truncate">—</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span id="relais-quartier" class="text-[11px] font-bold bg-slate-700 text-slate-200 px-2.5 py-1 rounded-lg">—</span>
+            <button id="btn-change-relais" type="button" class="hidden md:inline-flex text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white px-3 py-1.5 rounded-lg transition">
+              Changer
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Bannière Drop du Vendredi -->
+  <div class="bg-orange-600 text-white">
+    <div class="max-w-6xl mx-auto px-4 py-2 text-xs font-bold flex flex-wrap items-center justify-between gap-2">
+      <span>🚚 Grand Drop : Vendredi 16h00 • Retrait physique au Point Relais</span>
+      <span class="bg-white/20 px-2 py-0.5 rounded-md text-[11px]">Clôture jeudi minuit</span>
+    </div>
+  </div>
+
+  <!-- Navigation Onglets Responsive -->
+  <div class="max-w-6xl mx-auto px-4 pt-4">
+    <div class="max-w-md mx-auto md:mx-0 grid grid-cols-2 gap-2 bg-slate-200/80 p-1 rounded-xl">
+      <button id="tab-pools" type="button" class="py-2 text-xs font-extrabold rounded-lg bg-white text-slate-900 shadow-sm transition">
+        🛒 Cartons au Relais
+      </button>
+      <button id="tab-tickets" type="button" class="py-2 text-xs font-extrabold rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5">
+        <span>🎫 Mes Tickets QR</span>
+        <span id="tickets-count-badge" class="hidden bg-orange-600 text-white text-[10px] font-black px-1.5 py-0.2 rounded-full">0</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Contenu Principal -->
+  <main class="max-w-6xl mx-auto px-4 py-4">
+    <!-- ONGLET 1 : POOLS DU RELAIS -->
+    <section id="view-pools" class="space-y-6">
+      <div id="pools-loading" class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-500">
+        Chargement des cartons disponibles chez votre commerçante...
+      </div>
+
+      <div id="pools-ouverts-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch"></div>
+
+      <!-- Suivi des cartons déjà complets sur ce relais -->
+      <div id="pools-suivi-wrapper" class="hidden pt-2 space-y-2.5">
+        <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 px-1">
+          Cartons complets en cours d'acheminement
+        </h2>
+        <div id="pools-suivi-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- ONGLET 2 : TICKETS QR & SUIVI TEMPS RÉEL -->
+    <section id="view-tickets" class="hidden space-y-4">
+      <div id="tickets-empty" class="hidden max-w-lg mx-auto bg-white rounded-2xl border border-slate-200 p-6 text-center space-y-3">
+        <div class="text-3xl">🎫</div>
+        <h3 class="text-base font-extrabold text-slate-900">Aucun ticket actif sur ce téléphone</h3>
+        <p class="text-xs text-slate-500 leading-relaxed">
+          Rejoignez un carton ouvert dans l'onglet précédent pour obtenir votre QR code sécurisé et votre code secours à 6 chiffres.
+        </p>
+        <button id="btn-go-pools" type="button" class="bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl">
+          Voir les cartons disponibles
+        </button>
+      </div>
+
+      <div id="tickets-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+  </main>
+
+  <!-- MODALE CHOIX POINT RELAIS -->
+  <div id="modal-relais" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-black text-slate-900">Choisir mon Point Relais</h3>
+          <p class="text-xs text-slate-500">Aucun colis à domicile : retrait physique au comptoir</p>
+        </div>
+        <button id="close-modal-relais" type="button" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold">✕</button>
+      </div>
+      <div id="relais-modal-list" class="space-y-2.5"></div>
+    </div>
+  </div>
+
+  <!-- MODALE PAIEMENT MOBILE MONEY (SANDBOX) -->
+  <div id="modal-momo" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="inline-block text-[11px] font-bold uppercase tracking-wide bg-orange-100 text-orange-800 px-2 py-0.5 rounded-full">
+            Paiement Mobile Money Sécurisé
+          </span>
+          <h3 id="momo-produit-nom" class="text-base font-black text-slate-900 mt-1">—</h3>
+          <p id="momo-relais-nom" class="text-xs text-slate-500">—</p>
+        </div>
+        <button id="close-modal-momo" type="button" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold shrink-0">✕</button>
+      </div>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between">
+        <div>
+          <p class="text-xs text-slate-500 font-medium">Montant de votre part</p>
+          <p id="momo-part-format" class="text-xs font-bold text-slate-700">—</p>
+        </div>
+        <div class="text-right">
+          <p id="momo-prix-part" class="text-xl font-black text-slate-900 tabular-nums">2 000 FCFA</p>
+          <p class="text-[11px] font-bold text-green-700">Économie immédiate : 250 F</p>
+        </div>
+      </div>
+
+      <form id="form-momo" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Opérateur Mobile Money</label>
+          <div class="grid grid-cols-3 gap-2">
+            <label class="cursor-pointer">
+              <input type="radio" name="moyen_paiement" value="MTN_MOMO" checked class="peer sr-only" />
+              <div class="text-center py-2 px-2 rounded-xl border-2 border-slate-200 peer-checked:border-orange-600 peer-checked:bg-orange-50 text-xs font-extrabold">
+                🟡 MTN MoMo
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="moyen_paiement" value="MOOV_FLOOZ" class="peer sr-only" />
+              <div class="text-center py-2 px-2 rounded-xl border-2 border-slate-200 peer-checked:border-orange-600 peer-checked:bg-orange-50 text-xs font-extrabold">
+                🔵 Moov Flooz
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="moyen_paiement" value="CELTIIS_CASH" class="peer sr-only" />
+              <div class="text-center py-2 px-2 rounded-xl border-2 border-slate-200 peer-checked:border-orange-600 peer-checked:bg-orange-50 text-xs font-extrabold">
+                🟢 Celtiis
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label for="input-client-nom" class="block text-xs font-bold text-slate-700 mb-1">Votre nom (affiché au comptoir)</label>
+          <input id="input-client-nom" type="text" required placeholder="Ex: Nadia T."
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+
+        <div>
+          <label for="input-client-tel" class="block text-xs font-bold text-slate-700 mb-1">Numéro Mobile Money</label>
+          <input id="input-client-tel" type="tel" required placeholder="Ex: +229 97 88 44 11"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+
+        <p id="momo-error" class="hidden text-xs font-bold text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>
+
+        <button id="btn-submit-momo" type="submit"
+          class="w-full bg-orange-600 hover:bg-orange-700 text-white font-black text-sm py-3.5 px-4 rounded-xl shadow-lg shadow-orange-600/30 transition flex items-center justify-center gap-2">
+          <span>Valider et Payer 2 000 FCFA</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/shared/kabo.js"></script>
+  <script>
+    (function () {
+      const STORAGE_RELAIS = 'kabo_client_relais_id';
+      const STORAGE_PARTS = 'kabo_client_part_ids';
+
+      const state = {
+        relaisId: localStorage.getItem(STORAGE_RELAIS) || 'rel-001',
+        relaisList: [],
+        poolsData: null,
+        selectedPool: null,
+        activeTab: 'pools',
+        tickets: []
+      };
+
+      function getSavedPartIds() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(STORAGE_PARTS) || '[]');
+          return Array.isArray(raw) ? raw : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function savePartId(partId) {
+        const list = getSavedPartIds().filter((id) => id !== partId);
+        list.unshift(partId);
+        localStorage.setItem(STORAGE_PARTS, JSON.stringify(list.slice(0, 10)));
+        updateTicketBadge();
+      }
+
+      function clearAllPartIds() {
+        localStorage.removeItem(STORAGE_PARTS);
+        state.tickets = [];
+        updateTicketBadge();
+      }
+
+      function updateTicketBadge() {
+        const count = getSavedPartIds().length;
+        const badge = document.getElementById('tickets-count-badge');
+        if (count > 0) {
+          badge.textContent = String(count);
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+
+      function switchTab(tab) {
+        state.activeTab = tab;
+        const tabPools = document.getElementById('tab-pools');
+        const tabTickets = document.getElementById('tab-tickets');
+        const viewPools = document.getElementById('view-pools');
+        const viewTickets = document.getElementById('view-tickets');
+
+        if (tab === 'pools') {
+          tabPools.className = 'py-2 text-xs font-extrabold rounded-lg bg-white text-slate-900 shadow-sm transition';
+          tabTickets.className = 'py-2 text-xs font-extrabold rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5';
+          viewPools.classList.remove('hidden');
+          viewTickets.classList.add('hidden');
+        } else {
+          tabTickets.className = 'py-2 text-xs font-extrabold rounded-lg bg-white text-slate-900 shadow-sm transition flex items-center justify-center gap-1.5';
+          tabPools.className = 'py-2 text-xs font-extrabold rounded-lg text-slate-600 hover:text-slate-900 transition';
+          viewTickets.classList.remove('hidden');
+          viewPools.classList.add('hidden');
+          loadTickets();
+        }
+      }
+
+      async function loadRelaisList() {
+        try {
+          state.relaisList = await KABO.apiFetch('/api/relais');
+          const exists = state.relaisList.some((r) => r.id === state.relaisId);
+          if (!exists && state.relaisList.length > 0) {
+            state.relaisId = state.relaisList[0].id;
+            localStorage.setItem(STORAGE_RELAIS, state.relaisId);
+          }
+        } catch (err) {
+          KABO.showToast(err.message, 'error');
+        }
+      }
+
+      async function loadPools() {
+        try {
+          const data = await KABO.apiFetch(`/api/relais/${encodeURIComponent(state.relaisId)}/pools`);
+          state.poolsData = data;
+          renderHeaderRelais(data.relais);
+          renderPools(data);
+        } catch (err) {
+          document.getElementById('pools-loading').textContent = `Erreur de chargement : ${err.message}`;
+        }
+      }
+
+      function renderHeaderRelais(relais) {
+        if (!relais) return;
+        document.getElementById('relais-name').textContent = relais.nom_commerce;
+        document.getElementById('relais-repere').textContent = relais.repere_visuel || '—';
+        document.getElementById('relais-quartier').textContent = relais.quartier || 'Calavi';
+      }
+
+      function renderPools(data) {
+        const loading = document.getElementById('pools-loading');
+        loading.classList.add('hidden');
+
+        const ouvertsEl = document.getElementById('pools-ouverts-list');
+        const ouverts = data.pools_ouverts || [];
+
+        if (ouverts.length === 0) {
+          ouvertsEl.innerHTML = `
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-500">
+              Aucun carton ouvert pour le moment sur ce point relais.
+            </div>
+          `;
+        } else {
+          ouvertsEl.innerHTML = '';
+          ouverts.forEach((pool) => {
+            const pct = Math.min(100, Math.max(0, Number(pool.jauge_pourcentage || 0)));
+            const isLastSeat = Number(pool.places_restantes) === 1;
+            const outOfStock = Number(pool.stock_disponible) === 0;
+            const participants = pool.participants || [];
+            const slots = ['LOT A', 'LOT B', 'LOT C', 'LOT D'];
+            const totalSlots = Number(pool.parts_total || 4);
+
+            const slotsHtml = slots.slice(0, totalSlots).map((lotLabel, idx) => {
+              const p = participants.find((item) => item.code_lot === lotLabel) || participants[idx];
+              if (p) {
+                return `<span class="text-green-800 bg-green-50 border border-green-200 py-1 px-1 rounded-lg truncate">✓ ${KABO.escapeHtml(p.client_nom)}</span>`;
+              }
+              return `<span class="text-orange-700 bg-orange-100 border border-orange-200 py-1 px-1 rounded-lg font-bold ${isLastSeat && !outOfStock ? 'animate-pulse' : ''}">Libre</span>`;
+            }).join('');
+
+            const card = document.createElement('article');
+            card.className = 'bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col justify-between';
+            card.innerHTML = `
+              <div class="flex justify-between items-start gap-2 mb-3">
+                <div>
+                  <span class="inline-block bg-orange-100 text-orange-800 text-[11px] px-2.5 py-0.5 rounded-full font-extrabold uppercase tracking-wide">
+                    Économie : -${KABO.formatNumber((pool.economie_immediate || 250) * totalSlots)} F / carton
+                  </span>
+                  <h3 class="text-lg font-black text-slate-900 mt-1.5 leading-snug">${KABO.escapeHtml(pool.produit_nom)}</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">${KABO.escapeHtml(pool.format_part)} par part • Retrait au relais</p>
+                </div>
+                <span class="shrink-0 text-[11px] font-bold ${outOfStock ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-700'} px-2 py-1 rounded-lg">
+                  ${outOfStock ? 'Rupture stock' : 'Scellé usine'}
+                </span>
+              </div>
+
+              <div class="bg-slate-50 border border-slate-200/70 rounded-xl p-3 mb-4">
+                <div class="flex justify-between items-baseline mb-1">
+                  <span class="text-2xl font-black text-slate-900 tabular-nums">${KABO.formatNumber(pool.prix_part)} <span class="text-sm font-bold text-slate-600">FCFA</span></span>
+                  <span class="text-xs text-slate-400 line-through tabular-nums">${KABO.formatFCFA(pool.prix_normal_boutique)} au détail</span>
+                </div>
+                <p class="text-xs font-semibold text-green-700">
+                  Vous économisez ${KABO.formatFCFA(pool.economie_immediate)} dès cette part !
+                </p>
+              </div>
+
+              <div class="mb-4">
+                <div class="flex justify-between text-xs font-extrabold text-slate-700 mb-1.5">
+                  <span>Jauge du carton : ${pool.parts_reservees} / ${pool.parts_total} parts</span>
+                  <span class="${isLastSeat ? 'text-orange-600 animate-pulse' : 'text-slate-500'}">
+                    ${isLastSeat ? '🔥 Plus que 1 place !' : `${pool.places_restantes} places restantes`}
+                  </span>
+                </div>
+                <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
+                  <div class="${pct >= 100 ? 'bg-green-600' : 'bg-orange-600'} h-3 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                </div>
+                <div class="grid grid-cols-4 gap-1.5 mt-2.5 text-[10px] text-center font-semibold">
+                  ${slotsHtml}
+                </div>
+                <p class="text-[11px] text-slate-400 mt-2 flex items-center justify-between">
+                  <span>⏳ Clôture auto : ${pool.expire_dans_heures ?? 48}h restantes</span>
+                  <span class="font-mono">${KABO.escapeHtml(pool.pool_id)}</span>
+                </p>
+              </div>
+
+              <button type="button" data-join-pool="${KABO.escapeHtml(pool.pool_id)}"
+                ${outOfStock ? 'disabled' : ''}
+                class="w-full ${outOfStock ? 'bg-slate-300 text-slate-500 cursor-not-allowed' : 'bg-orange-600 hover:bg-orange-700 text-white shadow-lg shadow-orange-600/25 ' + (isLastSeat ? 'pulse-cta' : '')} font-black text-sm py-3.5 px-4 rounded-xl transition flex items-center justify-center gap-2">
+                <span>${outOfStock ? 'Stock épuisé temporairement' : (isLastSeat ? `👉 Prendre la dernière part (${KABO.formatNumber(pool.prix_part)} F)` : `Rejoindre ce carton (${KABO.formatNumber(pool.prix_part)} F)`)}</span>
+              </button>
+            `;
+
+            const joinBtn = card.querySelector('[data-join-pool]');
+            if (joinBtn && !outOfStock) {
+              joinBtn.addEventListener('click', () => openMomoModal(pool));
+            }
+            ouvertsEl.appendChild(card);
+          });
+        }
+
+        // Suivi des pools déjà complets sur ce relais
+        const suiviWrap = document.getElementById('pools-suivi-wrapper');
+        const suiviList = document.getElementById('pools-suivi-list');
+        const suivis = data.pools_suivi || [];
+        if (suivis.length === 0) {
+          suiviWrap.classList.add('hidden');
+          suiviList.innerHTML = '';
+        } else {
+          suiviWrap.classList.remove('hidden');
+          suiviList.innerHTML = suivis.map((p) => `
+            <div class="bg-white rounded-xl border border-slate-200 p-3.5 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-sm font-bold text-slate-900 truncate">${KABO.escapeHtml(p.produit_nom)}</p>
+                <p class="text-[11px] text-slate-500">Carton complet (${p.parts_reservees}/${p.parts_total}) • ${KABO.escapeHtml(p.pool_id)}</p>
+              </div>
+              <div class="shrink-0">${KABO.renderStatusBadge(p.statut)}</div>
+            </div>
+          `).join('');
+        }
+      }
+
+      function openMomoModal(pool) {
+        state.selectedPool = pool;
+        document.getElementById('momo-produit-nom').textContent = pool.produit_nom;
+        document.getElementById('momo-relais-nom').textContent = `Retrait : ${document.getElementById('relais-name').textContent}`;
+        document.getElementById('momo-part-format').textContent = `1 part = ${pool.format_part}`;
+        document.getElementById('momo-prix-part').textContent = KABO.formatFCFA(pool.prix_part);
+        document.getElementById('btn-submit-momo').textContent = `Valider et Payer ${KABO.formatFCFA(pool.prix_part)}`;
+        document.getElementById('momo-error').classList.add('hidden');
+        document.getElementById('modal-momo').classList.remove('hidden');
+      }
+
+      function closeMomoModal() {
+        document.getElementById('modal-momo').classList.add('hidden');
+        state.selectedPool = null;
+      }
+
+      async function submitMomoPayment(e) {
+        e.preventDefault();
+        if (!state.selectedPool) return;
+        const nom = document.getElementById('input-client-nom').value.trim();
+        const tel = document.getElementById('input-client-tel').value.trim();
+        const opEl = document.querySelector('input[name="moyen_paiement"]:checked');
+        const moyen = opEl ? opEl.value : 'MTN_MOMO';
+        const btn = document.getElementById('btn-submit-momo');
+        const errBox = document.getElementById('momo-error');
+
+        errBox.classList.add('hidden');
+        btn.disabled = true;
+        btn.textContent = 'Confirmation Mobile Money en cours...';
+
+        try {
+          const res = await KABO.apiFetch(`/api/pools/${encodeURIComponent(state.selectedPool.pool_id)}/rejoindre`, {
+            method: 'POST',
+            body: {
+              client_nom: nom,
+              client_telephone: tel,
+              moyen_paiement: moyen
+            }
+          });
+
+          KABO.playBeep('success');
+          KABO.vibrate([80, 40, 80]);
+          savePartId(res.part_id);
+          closeMomoModal();
+          KABO.showToast(res.message || 'Paiement confirmé ! Ticket QR prêt.', 'success');
+          await loadPools();
+          switchTab('tickets');
+        } catch (err) {
+          KABO.playBeep('error');
+          errBox.textContent = err.message;
+          errBox.classList.remove('hidden');
+          await loadPools();
+        } finally {
+          btn.disabled = false;
+          if (state.selectedPool) {
+            btn.textContent = `Valider et Payer ${KABO.formatFCFA(state.selectedPool.prix_part)}`;
+          }
+        }
+      }
+
+      function renderTimeline(part) {
+        const stPart = part.statut_part;
+        const stPool = part.statut_pool;
+
+        if (stPart === 'LITIGE_AVARIE') {
+          return `<div class="bg-red-50 border border-red-200 rounded-xl p-3 text-xs font-bold text-red-700">⚠️ Avarie signalée au comptoir — prise en charge KABO en cours.</div>`;
+        }
+        if (stPart === 'REMBOURSE_TIMEOUT') {
+          return `<div class="bg-red-50 border border-red-200 rounded-xl p-3 text-xs font-bold text-red-700">💸 Pool expiré à 48h — remboursement MoMo intégral effectué.</div>`;
+        }
+
+        const step1 = true;
+        const step2 = ['COMPLET_A_PREPARER', 'PRET_ENLEVEMENT', 'EN_LIVRAISON', 'DISPONIBLE_AU_RELAIS', 'ARCHIVE_SOLDE'].includes(stPool);
+        const step3 = ['EN_LIVRAISON', 'DISPONIBLE_AU_RELAIS', 'ARCHIVE_SOLDE'].includes(stPool);
+        const step4 = ['DISPONIBLE_RETRAIT', 'RETIREE_AU_COMPTOIR'].includes(stPart) || ['DISPONIBLE_AU_RELAIS', 'ARCHIVE_SOLDE'].includes(stPool);
+        const step5 = stPart === 'RETIREE_AU_COMPTOIR';
+
+        const steps = [
+          { ok: step1, title: 'Paiement MoMo validé' },
+          { ok: step2, title: 'Carton 4/4 chez grossiste' },
+          { ok: step3, title: 'Tricycle en route' },
+          { ok: step4, title: 'Prêt au comptoir du Relais' },
+          { ok: step5, title: 'Retiré & clos au comptoir' }
+        ];
+
+        return `
+          <div class="space-y-1.5">
+            ${steps.map((s) => `
+              <div class="flex items-center gap-2 text-xs ${s.ok ? 'text-slate-900 font-bold' : 'text-slate-400 font-medium'}">
+                <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] ${s.ok ? 'bg-green-600 text-white' : 'bg-slate-200 text-slate-500'}">
+                  ${s.ok ? '✓' : '•'}
+                </span>
+                <span>${s.title}</span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      async function loadTickets() {
+        const ids = getSavedPartIds();
+        const listEl = document.getElementById('tickets-list');
+        const emptyEl = document.getElementById('tickets-empty');
+
+        if (ids.length === 0) {
+          listEl.innerHTML = '';
+          emptyEl.classList.remove('hidden');
+          return;
+        }
+
+        const validParts = [];
+        const keptIds = [];
+        for (const id of ids) {
+          try {
+            const p = await KABO.apiFetch(`/api/parts/${encodeURIComponent(id)}`);
+            validParts.push(p);
+            keptIds.push(id);
+          } catch (err) {
+            if (err.status !== 404) {
+              KABO.showToast(err.message, 'error');
+            }
+          }
+        }
+
+        if (keptIds.length !== ids.length) {
+          localStorage.setItem(STORAGE_PARTS, JSON.stringify(keptIds));
+          updateTicketBadge();
+        }
+
+        if (validParts.length === 0) {
+          listEl.innerHTML = '';
+          emptyEl.classList.remove('hidden');
+          return;
+        }
+
+        emptyEl.classList.add('hidden');
+        listEl.innerHTML = '';
+
+        validParts.forEach((part, idx) => {
+          const isReady = part.statut_part === 'DISPONIBLE_RETRAIT';
+          const isRetired = part.statut_part === 'RETIREE_AU_COMPTOIR';
+          const card = document.createElement('article');
+          card.className = `bg-white rounded-2xl border-2 ${isReady ? 'border-green-500 shadow-lg shadow-green-500/10' : 'border-slate-200 shadow-sm'} p-4 sm:p-5 space-y-4`;
+
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="inline-block bg-slate-900 text-white text-xs font-black px-2.5 py-1 rounded-lg">
+                  ${KABO.escapeHtml(part.code_lot)} • ${KABO.escapeHtml(part.format_part)}
+                </span>
+                <h3 class="text-base font-black text-slate-900 mt-1.5">${KABO.escapeHtml(part.produit_nom)}</h3>
+                <p class="text-xs text-slate-500">📍 ${KABO.escapeHtml(part.relais_nom)} (${KABO.escapeHtml(part.relais_repere)})</p>
+              </div>
+              <div class="shrink-0">${KABO.renderStatusBadge(part.statut_part)}</div>
+            </div>
+
+            ${isReady ? `
+              <div class="bg-green-50 border border-green-300 rounded-xl p-3 text-xs font-extrabold text-green-800">
+                🎉 Votre lot est au comptoir ! Présentez ce QR code ou le code 6 chiffres à ${KABO.escapeHtml(part.relais_nom)}.
+              </div>
+            ` : ''}
+
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-center space-y-3 ${isRetired ? 'opacity-60' : ''}">
+              <div id="ticket-qr-${idx}" class="qr-box"></div>
+              <div>
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Code de secours (sans caméra)</p>
+                <p class="text-3xl font-black tracking-[0.22em] text-slate-900 font-mono mt-0.5">${KABO.escapeHtml(part.code_secret_secours)}</p>
+              </div>
+              <p class="font-mono text-[10px] text-slate-400 break-all">${KABO.escapeHtml(part.qr_token_hash)}</p>
+            </div>
+
+            <div class="border-t border-slate-100 pt-3">
+              <p class="text-xs font-extrabold text-slate-700 mb-2">Suivi logistique en direct</p>
+              ${renderTimeline(part)}
+            </div>
+          `;
+
+          listEl.appendChild(card);
+          KABO.renderQRCode(document.getElementById(`ticket-qr-${idx}`), part.qr_token_hash, 168);
+        });
+      }
+
+      async function openRelaisModal() {
+        await loadRelaisList();
+        const container = document.getElementById('relais-modal-list');
+        container.innerHTML = state.relaisList.map((r) => {
+          const active = r.id === state.relaisId;
+          return `
+            <button type="button" data-select-relais="${KABO.escapeHtml(r.id)}"
+              class="w-full text-left p-3.5 rounded-xl border-2 transition ${active ? 'border-orange-600 bg-orange-50' : 'border-slate-200 hover:border-slate-300 bg-white'}">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-sm font-black text-slate-900">${KABO.escapeHtml(r.nom_commerce)}</p>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">${KABO.escapeHtml(r.quartier)}</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">${KABO.escapeHtml(r.repere_visuel)}</p>
+            </button>
+          `;
+        }).join('');
+
+        container.querySelectorAll('[data-select-relais]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.relaisId = btn.getAttribute('data-select-relais');
+            localStorage.setItem(STORAGE_RELAIS, state.relaisId);
+            document.getElementById('modal-relais').classList.add('hidden');
+            loadPools();
+          });
+        });
+
+        document.getElementById('modal-relais').classList.remove('hidden');
+      }
+
+      // Listeners UI
+      document.getElementById('tab-pools').addEventListener('click', () => switchTab('pools'));
+      document.getElementById('tab-tickets').addEventListener('click', () => switchTab('tickets'));
+      document.getElementById('btn-go-pools').addEventListener('click', () => switchTab('pools'));
+      document.getElementById('btn-change-relais').addEventListener('click', openRelaisModal);
+      const mobileRelaisBtn = document.getElementById('btn-change-relais-mobile');
+      if (mobileRelaisBtn) mobileRelaisBtn.addEventListener('click', openRelaisModal);
+      document.getElementById('close-modal-relais').addEventListener('click', () => {
+        document.getElementById('modal-relais').classList.add('hidden');
+      });
+      document.getElementById('close-modal-momo').addEventListener('click', closeMomoModal);
+      document.getElementById('form-momo').addEventListener('submit', submitMomoPayment);
+
+      // WebSocket Temps Réel
+      KABO.connectWS('client', async (msg) => {
+        if (msg.event === 'DEMO_RESET') {
+          clearAllPartIds();
+          KABO.showToast('Démo réinitialisée par l\'administrateur.', 'info');
+          switchTab('pools');
+          await loadPools();
+          return;
+        }
+        if (msg.message) {
+          const kind = msg.event === 'TOURNEE_LIVREE_RELAIS' || msg.event === 'RETRAIT_VALIDE' ? 'success' :
+                       msg.event === 'ALERTE_TIMEOUT_H4' ? 'warning' : 'info';
+          KABO.showToast(msg.message, kind);
+        }
+        await loadPools();
+        if (state.activeTab === 'tickets') {
+          await loadTickets();
+        }
+      });
+
+      // Init
+      updateTicketBadge();
+      loadRelaisList().then(loadPools);
+    })();
+  </script>
+</body>
+</html>

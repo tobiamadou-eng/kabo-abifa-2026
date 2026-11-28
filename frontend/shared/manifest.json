@@ -1,0 +1,18 @@
+{
+  "name": "KABO — Achat Groupé Relais-First",
+  "short_name": "KABO",
+  "description": "Arbitrage financier sécurisé et logistique optimisée par points relais à Abomey-Calavi.",
+  "start_url": "/client",
+  "display": "standalone",
+  "background_color": "#0F172A",
+  "theme_color": "#0F172A",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/shared/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
